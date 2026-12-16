@@ -1,6 +1,8 @@
 'use client'
 
 import { PageHeader } from '@/components/global'
+import { getDashboardTitle } from '@/lib/role-utils'
+import { UserRole } from '@/types/auth.types'
 import { useOperatorUsers, useOperatorTraffic } from '@/hooks/use-operator'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Users, Activity, Key } from 'lucide-react'
@@ -16,7 +18,7 @@ export function OperatorDashboardModule({ accountId }: { accountId: string }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard"
+        title={getDashboardTitle(UserRole.OPERATOR)}
         description="Overview of your operator account"
       />
       <div className="grid gap-4 md:grid-cols-3">

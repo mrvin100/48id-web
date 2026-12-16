@@ -86,3 +86,16 @@ export const requireAnyRole = (
 ): boolean => {
   return requiredRoles.some(role => requireRole(role, userRoles))
 }
+
+/**
+ * Dashboard page title for each role.
+ * Single source of truth: every dashboard module reads its title from here.
+ */
+export const DASHBOARD_TITLES: Record<UserRole, string> = {
+  [UserRole.ADMIN]: 'Admin Dashboard',
+  [UserRole.STUDENT]: 'Student Dashboard',
+  [UserRole.OPERATOR]: 'Operator Dashboard',
+}
+
+export const getDashboardTitle = (role: UserRole): string =>
+  DASHBOARD_TITLES[role]

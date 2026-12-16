@@ -22,6 +22,8 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { PageHeader } from '@/components/global'
+import { getDashboardTitle } from '@/lib/role-utils'
+import { UserRole } from '@/types/auth.types'
 import {
   ChartContainer,
   ChartTooltip,
@@ -143,7 +145,7 @@ export function DashboardModule() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard"
+        title={getDashboardTitle(UserRole.ADMIN)}
         description="Welcome to the 48ID Admin Portal"
       >
         <Clock />
