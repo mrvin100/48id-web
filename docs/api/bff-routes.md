@@ -100,7 +100,7 @@ Error responses of these routes carry the backend `detail` as `error`, plus `cod
 
 ### `GET /api/admin/audit-log`
 
-Paginated audit log. Query params: `page`, `size`, `eventType`, `matricule` (exact, `K48-B{n}-{seq}`), `status` (`SUCCESS` | `FAILURE` | `ERROR`), `from`, `to` (ISO instants; the UI sends the start and end of the local day, a bare `yyyy-MM-dd` is read as a UTC day). Each entry includes `status` and `details`.
+Paginated audit log. Query params: `page`, `size`, `eventType`, `matricule` (exact, `K48-B{n}-{seq}`), `status` (`SUCCESS` | `FAILURE` | `ERROR`), `from`, `to` (ISO instants; the UI sends the start and end of the local day, a bare `yyyy-MM-dd` is read as a UTC day). Each entry includes `status`, `details`, `userName` and `userMatricule`; the route only looks up users for entries the backend sent without them.
 
 ### `GET /api/admin/api-keys`
 
