@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
 import { backendError } from '@/lib/bff/errors'
+import { forwardDateRange } from '@/lib/bff/date-range'
 
 async function fetchUser(
   userId: string,
@@ -37,8 +38,6 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const userId = searchParams.get('userId')
     const eventType = searchParams.get('eventType')
-    const from = searchParams.get('from')
-    const to = searchParams.get('to')
     const page = searchParams.get('page') || '0'
     const size = searchParams.get('size') || '20'
 
@@ -51,10 +50,7 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status')
     if (status && ['SUCCESS', 'FAILURE', 'ERROR'].includes(status))
       params.set('status', status)
-    if (from && from.match(/^\d{4}-\d{2}-\d{2}$/))
-      params.set('from', `${from}T00:00:00Z`)
-    if (to && to.match(/^\d{4}-\d{2}-\d{2}$/))
-      params.set('to', `${to}T23:59:59Z`)
+    forwardDateRange(searchParams, params)
 
     const response = await fetch(
       `${config.backend.apiUrl}/admin/audit-log?${params}`,

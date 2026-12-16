@@ -57,3 +57,17 @@ export const AUDIT_OUTCOMES: { value: AuditOutcome; label: string }[] = [
 
 /** Matricule format enforced by the backend, e.g. K48-B1-12 (any letter case). */
 export const MATRICULE_PATTERN = new RegExp(matriculePattern.source, 'i')
+
+/** Start of the given local day as an ISO instant, for audit `from` filters. */
+export function startOfLocalDay(date: Date): string {
+  const d = new Date(date)
+  d.setHours(0, 0, 0, 0)
+  return d.toISOString()
+}
+
+/** End of the given local day as an ISO instant, for audit `to` filters. */
+export function endOfLocalDay(date: Date): string {
+  const d = new Date(date)
+  d.setHours(23, 59, 59, 999)
+  return d.toISOString()
+}

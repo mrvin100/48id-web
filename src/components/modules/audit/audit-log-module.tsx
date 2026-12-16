@@ -19,6 +19,8 @@ import {
   AUDIT_EVENT_TYPES,
   AUDIT_OUTCOMES,
   MATRICULE_PATTERN,
+  endOfLocalDay,
+  startOfLocalDay,
   type AuditOutcome,
 } from '@/lib/audit-events'
 import {
@@ -95,8 +97,8 @@ export function AuditLogModule() {
     eventType: eventType !== 'all' ? eventType : undefined,
     status: status !== 'all' ? (status as AuditOutcome) : undefined,
     matricule,
-    dateFrom: dateFrom ? format(dateFrom, 'yyyy-MM-dd') : undefined,
-    dateTo: dateTo ? format(dateTo, 'yyyy-MM-dd') : undefined,
+    dateFrom: dateFrom ? startOfLocalDay(dateFrom) : undefined,
+    dateTo: dateTo ? endOfLocalDay(dateTo) : undefined,
     page,
     size: PAGE_SIZE,
   })

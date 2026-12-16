@@ -10,6 +10,8 @@ import { AuditStatusBadge } from '@/components/modules/audit/audit-status-badge'
 import {
   AUDIT_OUTCOMES,
   MATRICULE_PATTERN,
+  endOfLocalDay,
+  startOfLocalDay,
   OPERATOR_AUDIT_EVENT_TYPES,
   type AuditOutcome,
 } from '@/lib/audit-events'
@@ -73,8 +75,8 @@ export function OperatorAuditModule({ accountId }: { accountId: string }) {
     eventType: eventType !== 'all' ? eventType : undefined,
     status: status !== 'all' ? (status as AuditOutcome) : undefined,
     matricule,
-    dateFrom: dateFrom ? format(dateFrom, 'yyyy-MM-dd') : undefined,
-    dateTo: dateTo ? format(dateTo, 'yyyy-MM-dd') : undefined,
+    dateFrom: dateFrom ? startOfLocalDay(dateFrom) : undefined,
+    dateTo: dateTo ? endOfLocalDay(dateTo) : undefined,
     page,
     size: PAGE_SIZE,
   })
