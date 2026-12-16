@@ -7,6 +7,11 @@ const publicApiClient = ky.create({
   timeout: config.backend.timeout,
 })
 
+export interface ForgotPasswordResponse {
+  success: boolean
+  message: string
+}
+
 export interface ResetPasswordResponse {
   success: boolean
   message: string
@@ -24,6 +29,18 @@ async function extractMessage(
 }
 
 export const activationApi = {
+  forgotPassword: async (email: string): Promise<ForgotPasswordResponse> => {
+    try {
+      return await publicApiClient
+        .post('auth/forgot-password', { json: { email } })
+        .json<ForgotPasswordResponse>()
+    } catch (err) {
+      if (err instanceof HTTPError)
+        await extractMessage(err, 'Could not send the reset email')
+      throw err
+    }
+  },
+
   resetPassword: async (
     token: string,
     newPassword: string

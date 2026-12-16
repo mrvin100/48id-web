@@ -12,3 +12,9 @@ export function useResetPassword() {
     }) => activationApi.resetPassword(token, newPassword),
   })
 }
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (email: string) => activationApi.forgotPassword(email),
+  })
+}

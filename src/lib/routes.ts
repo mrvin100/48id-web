@@ -14,6 +14,7 @@ export const ROUTES = {
   // Auth routes
   ACTIVATE_ACCOUNT: '/activate-account', // Legacy email links, redirects to login
   RESET_PASSWORD: '/reset-password',
+  FORGOT_PASSWORD: '/forgot-password',
   OPERATOR_INVITE: '/operator-invite',
   ACCEPT_OPERATOR_INVITE: '/accept-operator-invite', // Matches backend email URL default
 
@@ -49,6 +50,7 @@ export const ROUTES = {
     AUTH: {
       LOGIN: '/api/auth/login',
       RESET_PASSWORD: '/api/auth/reset-password',
+      FORGOT_PASSWORD: '/api/auth/forgot-password',
       LOGOUT: '/api/auth/logout',
       REFRESH: '/api/auth/refresh',
       CHANGE_PASSWORD: '/api/auth/change-password',
