@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
+import { backendError } from '@/lib/bff/errors'
 
 async function getToken() {
   const cookieStore = await cookies()
@@ -24,18 +25,7 @@ export async function DELETE(
     { method: 'DELETE', headers: { Authorization: `Bearer ${jwtToken}` } }
   )
   if (!response.ok) {
-    let message = `Backend error: ${response.status}`
-    try {
-      const text = await response.text()
-      if (text) {
-        const json = JSON.parse(text)
-        message =
-          json.detail ?? json.message ?? json.error ?? json.title ?? message
-      }
-    } catch {
-      /* ignore */
-    }
-    return NextResponse.json({ error: message }, { status: response.status })
+    return backendError(response)
   }
   return new NextResponse(null, { status: 204 })
 }

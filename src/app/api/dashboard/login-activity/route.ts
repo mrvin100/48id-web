@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
+import { backendError } from '@/lib/bff/errors'
 
 export async function GET(_request: NextRequest) {
   try {
@@ -26,7 +27,7 @@ export async function GET(_request: NextRequest) {
     })
 
     if (!response.ok) {
-      throw new Error(`Backend responded with ${response.status}`)
+      return backendError(response)
     }
 
     const data = await response.json()

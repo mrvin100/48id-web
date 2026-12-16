@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
+import { backendError } from '@/lib/bff/errors'
 
 export async function POST(
   _request: NextRequest,
@@ -30,10 +31,7 @@ export async function POST(
     )
 
     if (!response.ok) {
-      return NextResponse.json(
-        { error: `Backend error: ${response.status}` },
-        { status: response.status }
-      )
+      return backendError(response)
     }
 
     return NextResponse.json(await response.json())

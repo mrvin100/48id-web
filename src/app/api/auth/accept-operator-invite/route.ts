@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     let message = 'Invite acceptance failed'
     try {
       const json = JSON.parse(text)
-      message = json.message || message
+      message = json.detail || json.message || message
     } catch {
       // ignore
     }

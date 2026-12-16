@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
+import { backendError } from '@/lib/bff/errors'
+import { forwardDateRange } from '@/lib/bff/date-range'
 
 async function fetchUser(
   userId: string,
@@ -36,8 +38,6 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const userId = searchParams.get('userId')
     const eventType = searchParams.get('eventType')
-    const from = searchParams.get('from')
-    const to = searchParams.get('to')
     const page = searchParams.get('page') || '0'
     const size = searchParams.get('size') || '20'
 
@@ -50,10 +50,7 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status')
     if (status && ['SUCCESS', 'FAILURE', 'ERROR'].includes(status))
       params.set('status', status)
-    if (from && from.match(/^\d{4}-\d{2}-\d{2}$/))
-      params.set('from', `${from}T00:00:00Z`)
-    if (to && to.match(/^\d{4}-\d{2}-\d{2}$/))
-      params.set('to', `${to}T23:59:59Z`)
+    forwardDateRange(searchParams, params)
 
     const response = await fetch(
       `${config.backend.apiUrl}/admin/audit-log?${params}`,
@@ -66,45 +63,44 @@ export async function GET(request: NextRequest) {
     )
 
     if (!response.ok) {
-      return NextResponse.json(
-        { error: `Backend error: ${response.status}` },
-        { status: response.status }
-      )
+      return backendError(response)
     }
 
     const data = await response.json()
 
-    // Resolve unique userIds — clamped to avoid unbounded N calls
+    // The backend sends userName and userMatricule with each entry. Older
+    // backends do not, so only entries without them are resolved here, one
+    // call per distinct user and at most MAX_AUDIT_USERS per page.
+    type Entry = {
+      userId?: string | null
+      userName?: string | null
+      userMatricule?: string | null
+      [key: string]: unknown
+    }
+    const entries = data.content as Entry[]
     const MAX_AUDIT_USERS = 20
-    const uniqueUserIds: string[] = [
-      ...new Set<string>(
-        (data.content as { userId: string }[])
-          .map(e => e.userId)
-          .filter(Boolean)
+    const missingUserIds = [
+      ...new Set(
+        entries
+          .filter(e => e.userId && !e.userMatricule)
+          .map(e => e.userId as string)
       ),
     ].slice(0, MAX_AUDIT_USERS)
 
     const userMap = new Map<string, { name: string; matricule: string }>()
     await Promise.all(
-      uniqueUserIds.map(async id => {
+      missingUserIds.map(async id => {
         const user = await fetchUser(id, jwtToken)
         if (user) userMap.set(id, user)
       })
     )
 
-    // Enrich events — preserve backend-supplied fields when lookup misses
-    data.content = (
-      data.content as { userId: string; [key: string]: unknown }[]
-    ).map(event => {
-      const user = userMap.get(event.userId)
+    data.content = entries.map(event => {
+      const user = event.userId ? userMap.get(event.userId) : undefined
       return {
         ...event,
-        userName:
-          user?.name ?? (event.userName as string | undefined) ?? 'Unknown',
-        userMatricule:
-          user?.matricule ??
-          (event.userMatricule as string | undefined) ??
-          event.userId,
+        userName: event.userName || user?.name || undefined,
+        userMatricule: event.userMatricule || user?.matricule || undefined,
       }
     })
 

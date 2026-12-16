@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
+import { backendError } from '@/lib/bff/errors'
 
 export async function GET(request: NextRequest) {
   const cookieStore = await cookies()
@@ -22,10 +23,6 @@ export async function GET(request: NextRequest) {
     `${config.backend.apiUrl}/operator/dashboard/metrics?accountId=${accountId}`,
     { headers: { Authorization: `Bearer ${jwtToken}` } }
   )
-  if (!response.ok)
-    return NextResponse.json(
-      { error: `Backend error: ${response.status}` },
-      { status: response.status }
-    )
+  if (!response.ok) return backendError(response)
   return NextResponse.json(await response.json())
 }

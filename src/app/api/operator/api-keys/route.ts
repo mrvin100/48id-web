@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
+import { backendError } from '@/lib/bff/errors'
 
 async function getToken() {
   const cookieStore = await cookies()
@@ -29,11 +30,7 @@ export async function GET(request: NextRequest) {
     `${config.backend.apiUrl}/operator/api-keys?accountId=${accountId}`,
     { headers: { Authorization: `Bearer ${jwtToken}` } }
   )
-  if (!response.ok)
-    return NextResponse.json(
-      { error: `Backend error: ${response.status}` },
-      { status: response.status }
-    )
+  if (!response.ok) return backendError(response)
   return NextResponse.json(await response.json())
 }
 
@@ -63,11 +60,7 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(body),
     }
   )
-  if (!response.ok)
-    return NextResponse.json(
-      { error: `Backend error: ${response.status}` },
-      { status: response.status }
-    )
+  if (!response.ok) return backendError(response)
   return NextResponse.json(await response.json(), { status: 201 })
 }
 
@@ -92,10 +85,6 @@ export async function DELETE(request: NextRequest) {
     `${config.backend.apiUrl}/operator/api-keys?accountId=${accountId}`,
     { method: 'DELETE', headers: { Authorization: `Bearer ${jwtToken}` } }
   )
-  if (!response.ok)
-    return NextResponse.json(
-      { error: `Backend error: ${response.status}` },
-      { status: response.status }
-    )
+  if (!response.ok) return backendError(response)
   return new NextResponse(null, { status: 204 })
 }
