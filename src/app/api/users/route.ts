@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status')
     const batch = searchParams.get('batch')
     const role = searchParams.get('role')
+    const search = searchParams.get('search')?.trim().slice(0, 100)
     const page = searchParams.get('page') || '0'
     const size = searchParams.get('size') || '20'
     const sort = searchParams.get('sort') || 'createdAt,desc'
@@ -34,6 +35,7 @@ export async function GET(request: NextRequest) {
     if (status) params.append('status', status)
     if (batch) params.append('batch', batch)
     if (role) params.append('role', role)
+    if (search) params.append('search', search)
 
     // Call the backend admin users endpoint
     const backendUrl = `${config.backend.apiUrl}/admin/users?${params.toString()}`

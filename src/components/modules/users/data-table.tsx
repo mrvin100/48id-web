@@ -15,7 +15,6 @@ import {
   VisibilityState,
   flexRender,
   getCoreRowModel,
-  getFilteredRowModel,
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table'
@@ -45,6 +44,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 export interface UserListFilters {
+  search: string
   status: string
   role: string
   batch: string
@@ -84,7 +84,6 @@ export function DataTable<TData, TValue>({
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({})
   const [rowSelection, setRowSelection] = React.useState({})
-  const [globalFilter, setGlobalFilter] = React.useState('')
 
   const table = useReactTable({
     data,
@@ -95,17 +94,13 @@ export function DataTable<TData, TValue>({
     manualPagination: true,
     pageCount,
     getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
-    onGlobalFilterChange: setGlobalFilter,
-    globalFilterFn: 'includesString',
     state: {
       sorting,
       columnFilters,
       columnVisibility,
       rowSelection,
-      globalFilter,
       pagination: { pageIndex, pageSize },
     },
   })
@@ -113,7 +108,7 @@ export function DataTable<TData, TValue>({
   const setFilter = (key: keyof UserListFilters, value: string) =>
     onFiltersChange({ ...filters, [key]: value })
   const hasFilters =
-    !!globalFilter || !!filters.status || !!filters.role || !!filters.batch
+    !!filters.search || !!filters.status || !!filters.role || !!filters.batch
 
   return (
     <div className="w-full space-y-4">
@@ -124,15 +119,17 @@ export function DataTable<TData, TValue>({
           <div className="relative">
             <Search className="text-muted-foreground absolute top-2.5 left-2 h-4 w-4" />
             <Input
-              placeholder="Search this page..."
-              value={globalFilter ?? ''}
-              onChange={event => setGlobalFilter(event.target.value)}
+              placeholder="Search matricule, name or email"
+              aria-label="Search users"
+              value={filters.search}
+              onChange={event => setFilter('search', event.target.value)}
               className="max-w-sm pl-8"
             />
-            {globalFilter && (
+            {filters.search && (
               <Button
                 variant="ghost"
-                onClick={() => setGlobalFilter('')}
+                aria-label="Clear search"
+                onClick={() => setFilter('search', '')}
                 className="absolute top-0 right-0 h-full px-3 py-0 hover:bg-transparent"
               >
                 <X className="h-4 w-4" />
@@ -189,8 +186,7 @@ export function DataTable<TData, TValue>({
             <Button
               variant="ghost"
               onClick={() => {
-                setGlobalFilter('')
-                onFiltersChange({ status: '', role: '', batch: '' })
+                onFiltersChange({ search: '', status: '', role: '', batch: '' })
               }}
               className="h-8 px-2 lg:px-3"
             >

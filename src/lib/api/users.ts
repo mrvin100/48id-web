@@ -10,6 +10,8 @@ import { User } from '@/types/auth.types'
 
 // Request/Response Types
 export interface UserFilters {
+  /** Part of the matricule, name or email; matched by the backend. */
+  search?: string
   status?: string
   batch?: string
   role?: string
@@ -82,6 +84,7 @@ export const usersApi = {
     if (filters?.status) searchParams.set('status', filters.status)
     if (filters?.batch) searchParams.set('batch', filters.batch)
     if (filters?.role) searchParams.set('role', filters.role)
+    if (filters?.search) searchParams.set('search', filters.search)
     if (filters?.page !== undefined)
       searchParams.set('page', filters.page.toString())
     if (filters?.size !== undefined)

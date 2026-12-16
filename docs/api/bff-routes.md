@@ -62,7 +62,7 @@ Accounts are activated by the first successful login. `/activate-account` only r
 
 ### `GET /api/users`
 
-List users one page at a time (`page`, `size`, default 20, newest first) with optional filters `status` (`ACTIVE` | `PENDING_ACTIVATION` | `SUSPENDED`), `batch` and `role` (`ADMIN` | `STUDENT`). The users screen pages and filters through this route, so every user is reachable.
+List users one page at a time (`page`, `size`, default 20, newest first) with optional filters `search` (part of the matricule, name or email, sent to the backend), `status` (`ACTIVE` | `PENDING_ACTIVATION` | `SUSPENDED`), `batch` and `role` (`ADMIN` | `STUDENT`). The users screen pages and filters through this route, so every user is reachable.
 
 ### `GET /api/users/[id]`
 

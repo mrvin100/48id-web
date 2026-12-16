@@ -77,6 +77,16 @@ describe('UsersModule paging', () => {
     )
   })
 
+  it('searches every user through the backend, not just the page', async () => {
+    render(<UsersModule />)
+    await userEvent.type(screen.getByLabelText('Search users'), 'lovelace')
+    await waitFor(() =>
+      expect(useUserManagement).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 0, search: 'lovelace' })
+      )
+    )
+  })
+
   it('labels pending activation accounts as pending', () => {
     render(<UsersModule />)
     expect(screen.getByText('PENDING')).toBeInTheDocument()

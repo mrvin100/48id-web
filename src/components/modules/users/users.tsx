@@ -9,7 +9,7 @@
  * Requirements: WEB-04-01, WEB-04-02
  */
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PageHeader } from '@/components/global'
 import { DataTable, type UserListFilters } from './data-table'
 import { columns } from './columns'
@@ -23,17 +23,28 @@ export function UsersModule() {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(20)
   const [filters, setFilters] = useState<UserListFilters>({
+    search: '',
     status: '',
     role: '',
     batch: '',
   })
+  // Typing in search or batch waits 300 ms before asking the backend.
+  const [typed, setTyped] = useState({ search: '', batch: '' })
+  useEffect(() => {
+    const id = setTimeout(
+      () => setTyped({ search: filters.search.trim(), batch: filters.batch }),
+      300
+    )
+    return () => clearTimeout(id)
+  }, [filters.search, filters.batch])
   const { users, totalUsers, totalPages, isLoading, isError, error } =
     useUserManagement({
       page,
       size: pageSize,
       status: filters.status || undefined,
       role: filters.role || undefined,
-      batch: filters.batch || undefined,
+      batch: typed.batch || undefined,
+      search: typed.search || undefined,
     })
 
   const handleViewDetails = (user: User) => {
