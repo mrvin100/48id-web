@@ -4,14 +4,22 @@
  * User Action Menu Component
  *
  * Row-level action dropdown menu for user operations.
- * Provides quick access to admin actions only.
+ * Admin actions: password reset, suspend or reactivate, unlock after failed
+ * logins, and switching between the STUDENT and ADMIN roles. Soft delete is not
+ * offered separately: on the backend it is the same as suspending.
  *
  * Note: View Details and Edit Profile are accessed by clicking the row
  * Requirements: WEB-04-05
  */
 
 import { useState } from 'react'
-import { MoreHorizontal, KeyRound, Lock } from 'lucide-react'
+import {
+  MoreHorizontal,
+  KeyRound,
+  Lock,
+  LockOpen,
+  ShieldCheck,
+} from 'lucide-react'
 import { User } from '@/types/auth.types'
 import { Button } from '@/components/ui/button'
 import {
@@ -34,7 +42,14 @@ import {
 } from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
 import { readBffError } from '@/lib/bff/errors'
-import { useForcePasswordReset, useChangeUserStatus } from '@/hooks/use-users'
+import {
+  useForcePasswordReset,
+  useChangeUserStatus,
+  useChangeUserRole,
+  useUnlockUser,
+} from '@/hooks/use-users'
+import { useAuthStore } from '@/stores/auth-store'
+import { hasAdminRole } from '@/lib/role-utils'
 
 interface UserActionMenuProps {
   user: User
@@ -44,8 +59,44 @@ export function UserActionMenu({ user }: UserActionMenuProps) {
   const [showPasswordResetDialog, setShowPasswordResetDialog] = useState(false)
   const [showSuspendDialog, setShowSuspendDialog] = useState(false)
 
+  const [showRoleDialog, setShowRoleDialog] = useState(false)
+  const [showUnlockDialog, setShowUnlockDialog] = useState(false)
+
   const forcePasswordReset = useForcePasswordReset()
   const changeStatus = useChangeUserStatus()
+  const changeRole = useChangeUserRole()
+  const unlock = useUnlockUser()
+  const currentUserId = useAuthStore(state => state.user?.id)
+
+  const isAdmin = hasAdminRole(user.roles)
+  const targetRole = isAdmin ? 'STUDENT' : 'ADMIN'
+  // Admins cannot change their own role, and a suspended user cannot be promoted.
+  const canChangeRole =
+    user.id !== currentUserId && (isAdmin || user.status !== 'SUSPENDED')
+
+  const handleRoleChange = async () => {
+    try {
+      await changeRole.mutateAsync({ id: user.id, data: { role: targetRole } })
+      toast.success(
+        `${user.name} is now ${targetRole === 'ADMIN' ? 'an admin' : 'a student'}`
+      )
+    } catch (error) {
+      toast.error(await readBffError(error, 'Failed to change the role'))
+    } finally {
+      setShowRoleDialog(false)
+    }
+  }
+
+  const handleUnlock = async () => {
+    try {
+      await unlock.mutateAsync(user.id)
+      toast.success(`${user.name} can sign in again`)
+    } catch (error) {
+      toast.error(await readBffError(error, 'Failed to unlock the account'))
+    } finally {
+      setShowUnlockDialog(false)
+    }
+  }
 
   const handlePasswordReset = async () => {
     try {
@@ -114,6 +165,28 @@ export function UserActionMenu({ user }: UserActionMenuProps) {
             <Lock className="mr-2 h-4 w-4" />
             {user.status === 'SUSPENDED' ? 'Reactivate' : 'Suspend'} account
           </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={e => {
+              e.stopPropagation()
+              setShowUnlockDialog(true)
+            }}
+            disabled={unlock.isPending}
+          >
+            <LockOpen className="mr-2 h-4 w-4" />
+            Unlock after failed logins
+          </DropdownMenuItem>
+          {canChangeRole && (
+            <DropdownMenuItem
+              onClick={e => {
+                e.stopPropagation()
+                setShowRoleDialog(true)
+              }}
+              disabled={changeRole.isPending}
+            >
+              <ShieldCheck className="mr-2 h-4 w-4" />
+              {isAdmin ? 'Make student' : 'Make admin'}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -192,6 +265,73 @@ export function UserActionMenu({ user }: UserActionMenuProps) {
                 : user.status === 'SUSPENDED'
                   ? 'Reactivate'
                   : 'Suspend'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Unlock Confirmation Dialog */}
+      <AlertDialog
+        open={showUnlockDialog}
+        onOpenChange={open => !open && setShowUnlockDialog(false)}
+      >
+        <AlertDialogContent onClick={e => e.stopPropagation()}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Unlock Account</AlertDialogTitle>
+            <AlertDialogDescription>
+              This clears the failed login attempts of {user.name} and lifts the
+              15 minute lockout, so they can sign in right away.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={e => e.stopPropagation()}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={e => {
+                e.stopPropagation()
+                handleUnlock()
+              }}
+              disabled={unlock.isPending}
+            >
+              {unlock.isPending ? 'Unlocking...' : 'Unlock'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Role Change Confirmation Dialog */}
+      <AlertDialog
+        open={showRoleDialog}
+        onOpenChange={open => !open && setShowRoleDialog(false)}
+      >
+        <AlertDialogContent onClick={e => e.stopPropagation()}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {isAdmin ? 'Make Student' : 'Make Admin'}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {isAdmin
+                ? `${user.name} will lose access to the admin portal and keep student access.`
+                : `${user.name} will get full admin access: users, audit log, API keys and CSV import.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={e => e.stopPropagation()}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={e => {
+                e.stopPropagation()
+                handleRoleChange()
+              }}
+              disabled={changeRole.isPending}
+            >
+              {changeRole.isPending
+                ? 'Saving...'
+                : isAdmin
+                  ? 'Make student'
+                  : 'Make admin'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
