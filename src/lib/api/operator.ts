@@ -4,7 +4,13 @@
  */
 
 import { apiClient } from './client'
-import type { PaginatedAuditEventsResponse } from './audit'
+import {
+  toAuditEvent,
+  type BackendAuditEvent,
+  type PaginatedAuditEventsResponse,
+} from './audit'
+import type { AuditOutcome } from '@/lib/audit-events'
+import type { PaginatedResponse } from '@/types/api.types'
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -72,10 +78,31 @@ export interface MemberAction {
   timestamp: string
 }
 
+/** Both lists are paged with the same page and size. */
 export interface OperatorTrafficResponse {
-  apiKeyCalls: ApiKeyCall[]
-  memberActions: MemberAction[]
+  apiKeyCalls: PaginatedResponse<ApiKeyCall>
+  memberActions: PaginatedResponse<MemberAction>
   generatedAt: string
+}
+
+export interface PageParams {
+  page?: number
+  size?: number
+}
+
+/**
+ * Accounts and members are short lists that the switcher, sidebar and member
+ * panels need in full, so they are read as one large page.
+ */
+export const SHORT_LIST_PAGE_SIZE = 100
+
+function pageSearchParams(params?: PageParams, base?: Record<string, string>) {
+  const searchParams = new URLSearchParams(base)
+  if (params?.page !== undefined)
+    searchParams.set('page', params.page.toString())
+  if (params?.size !== undefined)
+    searchParams.set('size', params.size.toString())
+  return searchParams
 }
 
 export interface ApiKeyMetadata {
@@ -94,7 +121,12 @@ export interface ApiKeyCreatedResponse extends ApiKeyMetadata {
 export const operatorApi = {
   // Accounts
   getAccounts: (): Promise<MyOperatorAccount[]> =>
-    apiClient.get('operator/accounts').json<MyOperatorAccount[]>(),
+    apiClient
+      .get('operator/accounts', {
+        searchParams: pageSearchParams({ page: 0, size: SHORT_LIST_PAGE_SIZE }),
+      })
+      .json<PaginatedResponse<MyOperatorAccount>>()
+      .then(page => page.content),
 
   createAccount: (body: {
     name: string
@@ -110,8 +142,11 @@ export const operatorApi = {
   // Members of an operator account (OWNER + COLLABORATORs)
   getMembers: (accountId: string): Promise<OperatorMember[]> =>
     apiClient
-      .get(`operator/accounts/${accountId}/members`)
-      .json<OperatorMember[]>(),
+      .get(`operator/accounts/${accountId}/members`, {
+        searchParams: pageSearchParams({ page: 0, size: SHORT_LIST_PAGE_SIZE }),
+      })
+      .json<PaginatedResponse<OperatorMember>>()
+      .then(page => page.content),
 
   inviteMember: (accountId: string, matricule: string): Promise<void> =>
     apiClient
@@ -149,6 +184,8 @@ export const operatorApi = {
     accountId: string,
     params?: {
       eventType?: string
+      matricule?: string
+      status?: AuditOutcome
       dateFrom?: string
       dateTo?: string
       page?: number
@@ -157,6 +194,8 @@ export const operatorApi = {
   ): Promise<PaginatedAuditEventsResponse> => {
     const searchParams = new URLSearchParams({ accountId })
     if (params?.eventType) searchParams.set('eventType', params.eventType)
+    if (params?.matricule) searchParams.set('matricule', params.matricule)
+    if (params?.status) searchParams.set('status', params.status)
     if (params?.dateFrom) searchParams.set('from', params.dateFrom)
     if (params?.dateTo) searchParams.set('to', params.dateTo)
     if (params?.page !== undefined)
@@ -165,13 +204,23 @@ export const operatorApi = {
       searchParams.set('size', params.size.toString())
     return apiClient
       .get('operator/audit-log', { searchParams })
-      .json<PaginatedAuditEventsResponse>()
+      .json<
+        Omit<PaginatedAuditEventsResponse, 'content'> & {
+          content: BackendAuditEvent[]
+        }
+      >()
+      .then(page => ({ ...page, content: page.content.map(toAuditEvent) }))
   },
 
   // Traffic (scoped to operator account)
-  getTraffic: (accountId: string): Promise<OperatorTrafficResponse> =>
+  getTraffic: (
+    accountId: string,
+    params?: PageParams
+  ): Promise<OperatorTrafficResponse> =>
     apiClient
-      .get('operator/traffic', { searchParams: { accountId } })
+      .get('operator/traffic', {
+        searchParams: pageSearchParams(params, { accountId }),
+      })
       .json<OperatorTrafficResponse>(),
 
   // API Keys (account-scoped)

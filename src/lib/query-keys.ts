@@ -28,6 +28,8 @@ export const dashboardKeys = {
   loginActivity: () => [...dashboardKeys.all, 'login-activity'] as const,
   recentActivity: () => [...dashboardKeys.all, 'recent-activity'] as const,
   traffic: () => [...dashboardKeys.all, 'traffic'] as const,
+  trafficStats: (granularity: string) =>
+    [...dashboardKeys.all, 'traffic-stats', granularity] as const,
 }
 
 /**
@@ -37,8 +39,6 @@ export const authKeys = {
   all: ['auth'] as const,
   profile: () => [...authKeys.all, 'profile'] as const,
   sessions: () => [...authKeys.all, 'sessions'] as const,
-  activation: (token: string) =>
-    [...authKeys.all, 'activation', token] as const,
 }
 
 /**
@@ -84,6 +84,8 @@ export const operatorKeys = {
     [...operatorKeys.all, 'audit-log', accountId] as const,
   traffic: (accountId: string) =>
     [...operatorKeys.all, 'traffic', accountId] as const,
+  trafficPage: (accountId: string, page: number, size: number) =>
+    [...operatorKeys.all, 'traffic', accountId, { page, size }] as const,
   apiKey: (accountId: string) =>
     [...operatorKeys.all, 'api-key', accountId] as const,
 }

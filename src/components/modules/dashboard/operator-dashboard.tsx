@@ -11,8 +11,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 export function OperatorDashboardModule({ accountId }: { accountId: string }) {
   const { data: usersData, isLoading: usersLoading } =
     useOperatorUsers(accountId)
-  const { data: trafficData, isLoading: trafficLoading } =
-    useOperatorTraffic(accountId)
+  const { data: trafficData, isLoading: trafficLoading } = useOperatorTraffic(
+    accountId,
+    0,
+    1
+  )
   const isLoading = usersLoading || trafficLoading
 
   return (
@@ -47,7 +50,7 @@ export function OperatorDashboardModule({ accountId }: { accountId: string }) {
               <Skeleton className="h-8 w-16" />
             ) : (
               <div className="text-2xl font-bold">
-                {trafficData?.apiKeyCalls?.length ?? 0}
+                {trafficData?.apiKeyCalls?.totalElements ?? 0}
               </div>
             )}
           </CardContent>
@@ -64,7 +67,7 @@ export function OperatorDashboardModule({ accountId }: { accountId: string }) {
               <Skeleton className="h-8 w-16" />
             ) : (
               <div className="text-2xl font-bold">
-                {trafficData?.memberActions?.length ?? 0}
+                {trafficData?.memberActions?.totalElements ?? 0}
               </div>
             )}
           </CardContent>

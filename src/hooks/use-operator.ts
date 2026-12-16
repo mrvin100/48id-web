@@ -2,7 +2,12 @@
  * Operator Hooks — all account-scoped per backend contract.
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { operatorApi } from '@/lib/api/operator'
 import { operatorKeys } from '@/lib/query-keys'
 
@@ -85,26 +90,28 @@ export function useOperatorUsers(
 
 export function useOperatorAuditLog(
   accountId: string,
-  params?: {
-    eventType?: string
-    dateFrom?: string
-    dateTo?: string
-    page?: number
-    size?: number
-  }
+  params?: Parameters<typeof operatorApi.getAuditLog>[1]
 ) {
   return useQuery({
     queryKey: [...operatorKeys.auditLog(accountId), params],
+    placeholderData: keepPreviousData,
     queryFn: () => operatorApi.getAuditLog(accountId, params),
     staleTime: 2 * 60 * 1000,
     enabled: !!accountId,
   })
 }
 
-export function useOperatorTraffic(accountId: string) {
+export const OPERATOR_TRAFFIC_PAGE_SIZE = 20
+
+export function useOperatorTraffic(
+  accountId: string,
+  page = 0,
+  size = OPERATOR_TRAFFIC_PAGE_SIZE
+) {
   return useQuery({
-    queryKey: operatorKeys.traffic(accountId),
-    queryFn: () => operatorApi.getTraffic(accountId),
+    queryKey: operatorKeys.trafficPage(accountId, page, size),
+    queryFn: () => operatorApi.getTraffic(accountId, { page, size }),
+    placeholderData: keepPreviousData,
     staleTime: 30 * 1000,
     refetchInterval: 60 * 1000,
     refetchIntervalInBackground: true,

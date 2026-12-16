@@ -6,6 +6,13 @@ import { Calendar as CalendarIcon, Search, X, FileText } from 'lucide-react'
 import { PageHeader } from '@/components/global'
 import { useOperatorAuditLog } from '@/hooks/use-operator'
 import { AuditEventBadge } from '@/components/modules/audit/audit-event-badge'
+import { AuditStatusBadge } from '@/components/modules/audit/audit-status-badge'
+import {
+  AUDIT_OUTCOMES,
+  MATRICULE_PATTERN,
+  OPERATOR_AUDIT_EVENT_TYPES,
+  type AuditOutcome,
+} from '@/lib/audit-events'
 import {
   Table,
   TableBody,
@@ -39,24 +46,46 @@ import {
 } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 
+const PAGE_SIZE = 20
+
 export function OperatorAuditModule({ accountId }: { accountId: string }) {
   const [eventType, setEventType] = useState('all')
+  const [status, setStatus] = useState('all')
   const [search, setSearch] = useState('')
   const [dateFrom, setDateFrom] = useState<Date | undefined>()
   const [dateTo, setDateTo] = useState<Date | undefined>()
+  const [page, setPage] = useState(0)
+
+  // Any filter change starts again from the first page.
+  const withReset =
+    <T,>(setter: (value: T) => void) =>
+    (value: T) => {
+      setter(value)
+      setPage(0)
+    }
+
+  // A full matricule is filtered by the backend across all pages.
+  const matricule = MATRICULE_PATTERN.test(search.trim())
+    ? search.trim().toUpperCase()
+    : undefined
 
   const { data, isLoading, error } = useOperatorAuditLog(accountId, {
     eventType: eventType !== 'all' ? eventType : undefined,
+    status: status !== 'all' ? (status as AuditOutcome) : undefined,
+    matricule,
     dateFrom: dateFrom ? format(dateFrom, 'yyyy-MM-dd') : undefined,
     dateTo: dateTo ? format(dateTo, 'yyyy-MM-dd') : undefined,
-    page: 0,
-    size: 50,
+    page,
+    size: PAGE_SIZE,
   })
 
+  const totalPages = Math.max(data?.totalPages ?? 1, 1)
+  const totalElements = data?.totalElements ?? 0
+  const query = search.toLowerCase()
   const events = (data?.content ?? []).filter(e =>
-    search
-      ? e.userName?.toLowerCase().includes(search.toLowerCase()) ||
-        e.userMatricule?.toLowerCase().includes(search.toLowerCase())
+    search && !matricule
+      ? e.userName?.toLowerCase().includes(query) ||
+        e.userMatricule?.toLowerCase().includes(query)
       : true
   )
 
@@ -83,31 +112,46 @@ export function OperatorAuditModule({ accountId }: { accountId: string }) {
         <div className="relative min-w-[200px] flex-1">
           <Search className="text-muted-foreground absolute top-2.5 left-2 h-4 w-4" />
           <Input
-            placeholder="Search by user or matricule..."
+            placeholder="Matricule (K48-B1-1) or name on this page..."
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => withReset(setSearch)(e.target.value)}
             className="pl-8"
           />
           {search && (
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setSearch('')}
+              onClick={() => withReset(setSearch)('')}
               className="absolute top-0 right-0 h-full px-3"
             >
               <X className="h-4 w-4" />
             </Button>
           )}
         </div>
-        <Select value={eventType} onValueChange={setEventType}>
+        <Select value={eventType} onValueChange={withReset(setEventType)}>
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder="Filter by event type" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Events</SelectItem>
-            <SelectItem value="OPERATOR_ACTION">Operator Action</SelectItem>
-            <SelectItem value="API_KEY_USED">API Key Used</SelectItem>
-            <SelectItem value="LOGIN_SUCCESS">Login Success</SelectItem>
+            {OPERATOR_AUDIT_EVENT_TYPES.map(type => (
+              <SelectItem key={type.value} value={type.value}>
+                {type.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={status} onValueChange={withReset(setStatus)}>
+          <SelectTrigger className="w-[150px]">
+            <SelectValue placeholder="Filter by status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+            {AUDIT_OUTCOMES.map(outcome => (
+              <SelectItem key={outcome.value} value={outcome.value}>
+                {outcome.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <Popover>
@@ -127,7 +171,7 @@ export function OperatorAuditModule({ accountId }: { accountId: string }) {
             <Calendar
               mode="single"
               selected={dateFrom}
-              onSelect={setDateFrom}
+              onSelect={withReset(setDateFrom)}
               initialFocus
             />
           </PopoverContent>
@@ -149,7 +193,7 @@ export function OperatorAuditModule({ accountId }: { accountId: string }) {
             <Calendar
               mode="single"
               selected={dateTo}
-              onSelect={setDateTo}
+              onSelect={withReset(setDateTo)}
               initialFocus
             />
           </PopoverContent>
@@ -161,6 +205,7 @@ export function OperatorAuditModule({ accountId }: { accountId: string }) {
             onClick={() => {
               setDateFrom(undefined)
               setDateTo(undefined)
+              setPage(0)
             }}
           >
             Clear Dates
@@ -172,6 +217,7 @@ export function OperatorAuditModule({ accountId }: { accountId: string }) {
           <TableHeader>
             <TableRow>
               <TableHead>Event Type</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead>User</TableHead>
               <TableHead>IP Address</TableHead>
               <TableHead>Timestamp</TableHead>
@@ -181,7 +227,7 @@ export function OperatorAuditModule({ accountId }: { accountId: string }) {
             {isLoading ? (
               Array.from({ length: 8 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 4 }).map((__, j) => (
+                  {Array.from({ length: 5 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-5 w-24" />
                     </TableCell>
@@ -190,7 +236,7 @@ export function OperatorAuditModule({ accountId }: { accountId: string }) {
               ))
             ) : events.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className="h-32">
+                <TableCell colSpan={5} className="h-32">
                   <Empty>
                     <EmptyHeader>
                       <EmptyMedia variant="icon">
@@ -209,6 +255,9 @@ export function OperatorAuditModule({ accountId }: { accountId: string }) {
                 <TableRow key={event.id}>
                   <TableCell>
                     <AuditEventBadge eventType={event.eventType} />
+                  </TableCell>
+                  <TableCell>
+                    <AuditStatusBadge status={event.status} />
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col">
@@ -230,6 +279,36 @@ export function OperatorAuditModule({ accountId }: { accountId: string }) {
           </TableBody>
         </Table>
       </div>
+      {!isLoading && (
+        <div className="flex items-center justify-between">
+          <p className="text-muted-foreground text-sm">
+            {totalElements > 0
+              ? `Showing ${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, totalElements)} of ${totalElements} events`
+              : '0 events'}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page === 0}
+              onClick={() => setPage(p => Math.max(0, p - 1))}
+            >
+              Previous
+            </Button>
+            <span className="text-muted-foreground text-sm">
+              Page {page + 1} of {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page >= totalPages - 1}
+              onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
