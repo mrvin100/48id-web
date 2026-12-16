@@ -7,6 +7,8 @@ import { useAuthStore } from '@/stores/auth-store'
 import { useOperatorContext } from '@/stores/operator-store'
 import { useOperatorAccounts } from '@/hooks/use-operator'
 import { PageHeader } from '@/components/global'
+import { getDashboardTitle } from '@/lib/role-utils'
+import { UserRole } from '@/types/auth.types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -148,7 +150,7 @@ export function StudentDashboardModule() {
     <div className="space-y-8">
       {/* Header */}
       <PageHeader
-        title="Dashboard"
+        title={getDashboardTitle(UserRole.STUDENT)}
         description={`Welcome back, ${displayName}`}
       />
 

@@ -89,6 +89,13 @@ describe('WEB-S4-FE-02 — Admin Dashboard metrics', () => {
     expect(screen.getByText('Pending Activations')).toBeInTheDocument()
   })
 
+  it('shows the "Admin Dashboard" title (S5-US-08)', () => {
+    render(<DashboardModule />, { wrapper })
+    expect(
+      screen.getByRole('heading', { name: 'Admin Dashboard' })
+    ).toBeInTheDocument()
+  })
+
   it('displays correct total users count', () => {
     render(<DashboardModule />, { wrapper })
     expect(screen.getByText('100')).toBeInTheDocument()
