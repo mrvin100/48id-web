@@ -11,7 +11,7 @@
 
 import { useState } from 'react'
 import { PageHeader } from '@/components/global'
-import { DataTable } from './data-table'
+import { DataTable, type UserListFilters } from './data-table'
 import { columns } from './columns'
 import { UserDetailSheet } from './user-detail-sheet'
 import { useUserManagement } from '@/hooks/use-users'
@@ -20,7 +20,21 @@ import { User } from '@/types/auth.types'
 export function UsersModule() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const { users, totalUsers, isLoading, isError, error } = useUserManagement()
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(20)
+  const [filters, setFilters] = useState<UserListFilters>({
+    status: '',
+    role: '',
+    batch: '',
+  })
+  const { users, totalUsers, totalPages, isLoading, isError, error } =
+    useUserManagement({
+      page,
+      size: pageSize,
+      status: filters.status || undefined,
+      role: filters.role || undefined,
+      batch: filters.batch || undefined,
+    })
 
   const handleViewDetails = (user: User) => {
     setSelectedUser(user)
@@ -77,6 +91,19 @@ export function UsersModule() {
         columns={columns({ onViewDetails: handleViewDetails })}
         data={users}
         onRowClick={handleViewDetails}
+        pageIndex={page}
+        pageSize={pageSize}
+        pageCount={totalPages}
+        onPageChange={setPage}
+        onPageSizeChange={size => {
+          setPageSize(size)
+          setPage(0)
+        }}
+        filters={filters}
+        onFiltersChange={next => {
+          setFilters(next)
+          setPage(0)
+        }}
       />
 
       <UserDetailSheet

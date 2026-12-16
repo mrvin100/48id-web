@@ -5,7 +5,12 @@
  * Provides CRUD operations with caching and optimistic updates.
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useQuery,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query'
 import {
   usersApi,
   type UserFilters,
@@ -23,6 +28,7 @@ export function useUsers(filters?: UserFilters) {
     queryKey: usersKeys.list(filters),
     queryFn: () => usersApi.getUsers(filters),
     staleTime: 2 * 60 * 1000, // 2 minutes
+    placeholderData: keepPreviousData,
   })
 }
 
