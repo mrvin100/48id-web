@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
+import { backendError } from '@/lib/bff/errors'
 
 /**
  * GET /api/dashboard/traffic
@@ -22,10 +23,6 @@ export async function GET(_request: NextRequest) {
     `${config.backend.apiUrl}/admin/dashboard/traffic`,
     { headers: { Authorization: `Bearer ${jwtToken}` } }
   )
-  if (!response.ok)
-    return NextResponse.json(
-      { error: `Backend error: ${response.status}` },
-      { status: response.status }
-    )
+  if (!response.ok) return backendError(response)
   return NextResponse.json(await response.json())
 }

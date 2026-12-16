@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
+import { backendError } from '@/lib/bff/errors'
 
 async function fetchUser(
   userId: string,
@@ -66,10 +67,7 @@ export async function GET(request: NextRequest) {
     )
 
     if (!response.ok) {
-      return NextResponse.json(
-        { error: `Backend error: ${response.status}` },
-        { status: response.status }
-      )
+      return backendError(response)
     }
 
     const data = await response.json()

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
+import { backendError } from '@/lib/bff/errors'
 
 const GRANULARITIES = ['HOUR', 'DAY', 'WEEK', 'MONTH']
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$/
@@ -35,10 +36,6 @@ export async function GET(request: NextRequest) {
     `${config.backend.apiUrl}/admin/traffic/stats${query ? `?${query}` : ''}`,
     { headers: { Authorization: `Bearer ${jwtToken}` } }
   )
-  if (!response.ok)
-    return NextResponse.json(
-      { error: `Backend error: ${response.status}` },
-      { status: response.status }
-    )
+  if (!response.ok) return backendError(response)
   return NextResponse.json(await response.json())
 }

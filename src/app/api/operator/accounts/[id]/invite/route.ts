@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
+import { backendError } from '@/lib/bff/errors'
 
 async function getToken() {
   const cookieStore = await cookies()
@@ -44,20 +45,7 @@ export async function POST(
     )
 
     if (!response.ok) {
-      // Backend returns application/problem+json — fields: title, detail, message
-      let message = `Request failed with status ${response.status}`
-      try {
-        const text = await response.text()
-        if (text) {
-          const json = JSON.parse(text)
-          // Spring problem+json uses 'detail', custom errors use 'message' or 'error'
-          message =
-            json.detail ?? json.message ?? json.error ?? json.title ?? message
-        }
-      } catch {
-        /* ignore parse errors */
-      }
-      return NextResponse.json({ error: message }, { status: response.status })
+      return backendError(response)
     }
 
     return new NextResponse(null, { status: 201 })

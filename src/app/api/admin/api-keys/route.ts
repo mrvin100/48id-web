@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
+import { backendError } from '@/lib/bff/errors'
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,18 +25,7 @@ export async function GET(request: NextRequest) {
     })
 
     if (!response.ok) {
-      const errorText = await response.text()
-      console.error(
-        `Backend error (${response.status}):`,
-        'Content-Type:',
-        response.headers.get('content-type'),
-        'Body length:',
-        errorText?.length ?? 0
-      )
-      return NextResponse.json(
-        { error: `Backend error: ${response.status}` },
-        { status: response.status }
-      )
+      return backendError(response)
     }
 
     const data = await response.json()
@@ -74,18 +64,7 @@ export async function POST(request: NextRequest) {
     })
 
     if (!response.ok) {
-      const errorText = await response.text()
-      console.error(
-        `Backend error (${response.status}):`,
-        'Content-Type:',
-        response.headers.get('content-type'),
-        'Body length:',
-        errorText?.length ?? 0
-      )
-      return NextResponse.json(
-        { error: `Backend error: ${response.status}` },
-        { status: response.status }
-      )
+      return backendError(response)
     }
 
     const data = await response.json()
