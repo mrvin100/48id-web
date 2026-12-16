@@ -17,6 +17,25 @@ const phonePattern = /^(\+237|0)[1-9](\d{8})$/
 const batchPattern = /^B[0-9]+$/
 
 /**
+ * Special characters accepted by the backend password policy
+ * (PasswordPolicyService, 48ID-E08-05).
+ */
+export const PASSWORD_SPECIAL_CHARACTERS = '!@#$%^&*()_+-=[]{}|;:,.<>?'
+const passwordSpecialPattern = /[!@#$%^&*()_+\-=[\]{}|;:,.<>?]/
+
+/** New-password rules, identical to the backend policy. */
+export const passwordPolicySchema = z
+  .string()
+  .min(8, 'At least 8 characters')
+  .regex(/[A-Z]/, 'At least one uppercase letter (A-Z)')
+  .regex(/[a-z]/, 'At least one lowercase letter (a-z)')
+  .regex(/[0-9]/, 'At least one digit (0-9)')
+  .regex(
+    passwordSpecialPattern,
+    `At least one special character (${PASSWORD_SPECIAL_CHARACTERS})`
+  )
+
+/**
  * Authentication schemas
  */
 export const loginSchema = z.object({
@@ -27,13 +46,7 @@ export const loginSchema = z.object({
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, 'Current password is required'),
-    newPassword: z
-      .string()
-      .min(8, 'Password must be at least 8 characters')
-      .regex(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/,
-        'Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character'
-      ),
+    newPassword: passwordPolicySchema,
     confirmPassword: z.string().min(1, 'Password confirmation is required'),
   })
   .refine(data => data.newPassword === data.confirmPassword, {
