@@ -56,6 +56,7 @@ import {
 } from '@/components/ui/empty'
 import { toast } from 'sonner'
 import { Key, Plus, Copy, RotateCw, Trash2, FileKey } from 'lucide-react'
+import { readBffError } from '@/lib/bff/errors'
 
 export function ApiKeysModule() {
   const [showCreateDialog, setShowCreateDialog] = useState(false)
@@ -83,8 +84,8 @@ export function ApiKeysModule() {
       setNewKey(response.key)
       setShowCreateDialog(false)
       setShowKeyDialog(true)
-    } catch {
-      toast.error('Failed to create API key')
+    } catch (error) {
+      toast.error(await readBffError(error, 'Failed to create API key'))
     }
   }
 
@@ -96,8 +97,8 @@ export function ApiKeysModule() {
       setShowKeyDialog(true)
       setKeyToRotate(null)
       toast.success('API key rotated successfully')
-    } catch {
-      toast.error('Failed to rotate API key')
+    } catch (error) {
+      toast.error(await readBffError(error, 'Failed to rotate API key'))
     }
   }
 
@@ -106,8 +107,8 @@ export function ApiKeysModule() {
     try {
       await revokeKey.mutateAsync(keyToRevoke)
       setKeyToRevoke(null)
-    } catch {
-      toast.error('Failed to revoke API key')
+    } catch (error) {
+      toast.error(await readBffError(error, 'Failed to revoke API key'))
     }
   }
 

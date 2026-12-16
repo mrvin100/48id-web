@@ -9,9 +9,9 @@
  * Requirements: WEB-04-01, WEB-04-02
  */
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PageHeader } from '@/components/global'
-import { DataTable } from './data-table'
+import { DataTable, type UserListFilters } from './data-table'
 import { columns } from './columns'
 import { UserDetailSheet } from './user-detail-sheet'
 import { useUserManagement } from '@/hooks/use-users'
@@ -20,7 +20,32 @@ import { User } from '@/types/auth.types'
 export function UsersModule() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const { users, totalUsers, isLoading, isError, error } = useUserManagement()
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(20)
+  const [filters, setFilters] = useState<UserListFilters>({
+    search: '',
+    status: '',
+    role: '',
+    batch: '',
+  })
+  // Typing in search or batch waits 300 ms before asking the backend.
+  const [typed, setTyped] = useState({ search: '', batch: '' })
+  useEffect(() => {
+    const id = setTimeout(
+      () => setTyped({ search: filters.search.trim(), batch: filters.batch }),
+      300
+    )
+    return () => clearTimeout(id)
+  }, [filters.search, filters.batch])
+  const { users, totalUsers, totalPages, isLoading, isError, error } =
+    useUserManagement({
+      page,
+      size: pageSize,
+      status: filters.status || undefined,
+      role: filters.role || undefined,
+      batch: typed.batch || undefined,
+      search: typed.search || undefined,
+    })
 
   const handleViewDetails = (user: User) => {
     setSelectedUser(user)
@@ -77,6 +102,19 @@ export function UsersModule() {
         columns={columns({ onViewDetails: handleViewDetails })}
         data={users}
         onRowClick={handleViewDetails}
+        pageIndex={page}
+        pageSize={pageSize}
+        pageCount={totalPages}
+        onPageChange={setPage}
+        onPageSizeChange={size => {
+          setPageSize(size)
+          setPage(0)
+        }}
+        filters={filters}
+        onFiltersChange={next => {
+          setFilters(next)
+          setPage(0)
+        }}
       />
 
       <UserDetailSheet

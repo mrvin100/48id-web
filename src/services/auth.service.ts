@@ -72,6 +72,7 @@ export class AuthService {
         success: response.success,
         user: response.user,
         message: response.message,
+        requiresPasswordChange: response.requiresPasswordChange ?? false,
         expiresAt: undefined, // Not provided by login endpoint
       }
     } catch (error) {

@@ -15,8 +15,6 @@ import {
   VisibilityState,
   flexRender,
   getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table'
@@ -45,16 +43,39 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+export interface UserListFilters {
+  search: string
+  status: string
+  role: string
+  batch: string
+}
+
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
   onRowClick?: (row: TData) => void
+  /** Server-side paging: the backend returns one page at a time. */
+  pageIndex: number
+  pageSize: number
+  pageCount: number
+  onPageChange: (pageIndex: number) => void
+  onPageSizeChange: (pageSize: number) => void
+  /** Server-side filters (status, role, batch), applied to every page. */
+  filters: UserListFilters
+  onFiltersChange: (filters: UserListFilters) => void
 }
 
 export function DataTable<TData, TValue>({
   columns,
   data,
   onRowClick,
+  pageIndex,
+  pageSize,
+  pageCount,
+  onPageChange,
+  onPageSizeChange,
+  filters,
+  onFiltersChange,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -63,7 +84,6 @@ export function DataTable<TData, TValue>({
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({})
   const [rowSelection, setRowSelection] = React.useState({})
-  const [globalFilter, setGlobalFilter] = React.useState('')
 
   const table = useReactTable({
     data,
@@ -71,23 +91,24 @@ export function DataTable<TData, TValue>({
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
+    manualPagination: true,
+    pageCount,
     getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
-    onGlobalFilterChange: setGlobalFilter,
-    globalFilterFn: 'includesString',
     state: {
       sorting,
       columnFilters,
       columnVisibility,
       rowSelection,
-      globalFilter,
+      pagination: { pageIndex, pageSize },
     },
   })
 
-  const statusFilter = table.getColumn('status')?.getFilterValue() as string
+  const setFilter = (key: keyof UserListFilters, value: string) =>
+    onFiltersChange({ ...filters, [key]: value })
+  const hasFilters =
+    !!filters.search || !!filters.status || !!filters.role || !!filters.batch
 
   return (
     <div className="w-full space-y-4">
@@ -98,15 +119,17 @@ export function DataTable<TData, TValue>({
           <div className="relative">
             <Search className="text-muted-foreground absolute top-2.5 left-2 h-4 w-4" />
             <Input
-              placeholder="Search users..."
-              value={globalFilter ?? ''}
-              onChange={event => setGlobalFilter(event.target.value)}
+              placeholder="Search matricule, name or email"
+              aria-label="Search users"
+              value={filters.search}
+              onChange={event => setFilter('search', event.target.value)}
               className="max-w-sm pl-8"
             />
-            {globalFilter && (
+            {filters.search && (
               <Button
                 variant="ghost"
-                onClick={() => setGlobalFilter('')}
+                aria-label="Clear search"
+                onClick={() => setFilter('search', '')}
                 className="absolute top-0 right-0 h-full px-3 py-0 hover:bg-transparent"
               >
                 <X className="h-4 w-4" />
@@ -116,32 +139,54 @@ export function DataTable<TData, TValue>({
 
           {/* Status Filter */}
           <Select
-            value={statusFilter || 'all'}
+            value={filters.status || 'all'}
             onValueChange={value =>
-              table
-                .getColumn('status')
-                ?.setFilterValue(value === 'all' ? '' : value)
+              setFilter('status', value === 'all' ? '' : value)
             }
           >
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-[160px]" aria-label="Filter by status">
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
               <SelectItem value="ACTIVE">Active</SelectItem>
-              <SelectItem value="PENDING">Pending</SelectItem>
+              <SelectItem value="PENDING_ACTIVATION">Pending</SelectItem>
               <SelectItem value="SUSPENDED">Suspended</SelectItem>
-              <SelectItem value="INACTIVE">Inactive</SelectItem>
             </SelectContent>
           </Select>
 
+          {/* Role Filter */}
+          <Select
+            value={filters.role || 'all'}
+            onValueChange={value =>
+              setFilter('role', value === 'all' ? '' : value)
+            }
+          >
+            <SelectTrigger className="w-[140px]" aria-label="Filter by role">
+              <SelectValue placeholder="Filter by role" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Roles</SelectItem>
+              <SelectItem value="ADMIN">Admin</SelectItem>
+              <SelectItem value="STUDENT">Student</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* Batch Filter */}
+          <Input
+            placeholder="Batch"
+            aria-label="Filter by batch"
+            value={filters.batch}
+            onChange={event => setFilter('batch', event.target.value.trim())}
+            className="w-[110px]"
+          />
+
           {/* Clear Filters */}
-          {(globalFilter || statusFilter) && (
+          {hasFilters && (
             <Button
               variant="ghost"
               onClick={() => {
-                setGlobalFilter('')
-                table.getColumn('status')?.setFilterValue('')
+                onFiltersChange({ search: '', status: '', role: '', batch: '' })
               }}
               className="h-8 px-2 lg:px-3"
             >
@@ -274,13 +319,11 @@ export function DataTable<TData, TValue>({
         <div className="flex items-center space-x-2">
           <p className="text-sm font-medium">Rows per page</p>
           <Select
-            value={`${table.getState().pagination.pageSize}`}
-            onValueChange={value => {
-              table.setPageSize(Number(value))
-            }}
+            value={`${pageSize}`}
+            onValueChange={value => onPageSizeChange(Number(value))}
           >
             <SelectTrigger className="h-8 w-[70px]">
-              <SelectValue placeholder={table.getState().pagination.pageSize} />
+              <SelectValue placeholder={pageSize} />
             </SelectTrigger>
             <SelectContent side="top">
               {[10, 20, 30, 40, 50].map(pageSize => (
@@ -295,16 +338,15 @@ export function DataTable<TData, TValue>({
         <div className="flex items-center space-x-6 lg:space-x-8">
           <div className="flex items-center space-x-2">
             <p className="text-sm font-medium">
-              Page {table.getState().pagination.pageIndex + 1} of{' '}
-              {table.getPageCount()}
+              Page {pageIndex + 1} of {Math.max(pageCount, 1)}
             </p>
           </div>
           <div className="flex items-center space-x-2">
             <Button
               variant="outline"
               className="hidden h-8 w-8 p-0 lg:flex"
-              onClick={() => table.setPageIndex(0)}
-              disabled={!table.getCanPreviousPage()}
+              onClick={() => onPageChange(0)}
+              disabled={pageIndex === 0}
             >
               <span className="sr-only">Go to first page</span>
               {'<<'}
@@ -312,8 +354,8 @@ export function DataTable<TData, TValue>({
             <Button
               variant="outline"
               className="h-8 w-8 p-0"
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
+              onClick={() => onPageChange(pageIndex - 1)}
+              disabled={pageIndex === 0}
             >
               <span className="sr-only">Go to previous page</span>
               {'<'}
@@ -321,8 +363,8 @@ export function DataTable<TData, TValue>({
             <Button
               variant="outline"
               className="h-8 w-8 p-0"
-              onClick={() => table.nextPage()}
-              disabled={!table.getCanNextPage()}
+              onClick={() => onPageChange(pageIndex + 1)}
+              disabled={pageIndex + 1 >= pageCount}
             >
               <span className="sr-only">Go to next page</span>
               {'>'}
@@ -330,8 +372,8 @@ export function DataTable<TData, TValue>({
             <Button
               variant="outline"
               className="hidden h-8 w-8 p-0 lg:flex"
-              onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-              disabled={!table.getCanNextPage()}
+              onClick={() => onPageChange(pageCount - 1)}
+              disabled={pageIndex + 1 >= pageCount}
             >
               <span className="sr-only">Go to last page</span>
               {'>>'}

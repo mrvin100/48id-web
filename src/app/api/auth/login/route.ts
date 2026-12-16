@@ -124,6 +124,8 @@ export async function POST(request: NextRequest) {
         user,
         message: 'Login successful',
         redirectUrl,
+        requiresPasswordChange:
+          backendResponse.requires_password_change === true,
       } as LoginResponse,
       { status: 200 }
     )

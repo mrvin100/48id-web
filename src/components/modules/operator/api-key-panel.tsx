@@ -35,6 +35,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { ApiKeyCreatedResponse } from '@/lib/api/operator'
+import { readBffError } from '@/lib/bff/errors'
 
 export function ApiKeyPanel({
   accountId,
@@ -65,8 +66,8 @@ export function ApiKeyPanel({
       setRawKey(result.key)
       setShowCreateDialog(false)
       toast.success("API key generated — save it now, it won't be shown again")
-    } catch {
-      toast.error('Failed to generate API key')
+    } catch (error) {
+      toast.error(await readBffError(error, 'Failed to generate API key'))
     }
   }
 
@@ -75,8 +76,8 @@ export function ApiKeyPanel({
       const result: ApiKeyCreatedResponse = await rotateMutation.mutateAsync()
       setRawKey(result.key)
       toast.success('API key rotated successfully')
-    } catch {
-      toast.error('Failed to rotate API key')
+    } catch (error) {
+      toast.error(await readBffError(error, 'Failed to rotate API key'))
     }
   }
 
@@ -85,8 +86,8 @@ export function ApiKeyPanel({
       await deleteMutation.mutateAsync()
       setRawKey(null)
       toast.success('API key revoked')
-    } catch {
-      toast.error('Failed to revoke API key')
+    } catch (error) {
+      toast.error(await readBffError(error, 'Failed to revoke API key'))
     }
   }
 

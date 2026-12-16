@@ -9,7 +9,7 @@
  */
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod/v4'
@@ -82,7 +82,10 @@ export function SettingsModule() {
   const updateProfile = useUpdateProfile()
   const changePassword = useChangePassword()
   const [isEditing, setIsEditing] = useState(false)
-  const [showPasswordDialog, setShowPasswordDialog] = useState(false)
+  // Opened from the first login with a temporary password (E07-03).
+  const mustChangePassword = useSearchParams().get('changePassword') === '1'
+  const [showPasswordDialog, setShowPasswordDialog] =
+    useState(mustChangePassword)
   const [showCurrentPassword, setShowCurrentPassword] = useState(false)
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
@@ -287,7 +290,9 @@ export function SettingsModule() {
           <DialogHeader>
             <DialogTitle>Change Password</DialogTitle>
             <DialogDescription>
-              Enter your current password and choose a new one
+              {mustChangePassword
+                ? 'You signed in with a temporary password. Enter it below and choose your own password to finish activating your account.'
+                : 'Enter your current password and choose a new one'}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)}>

@@ -104,7 +104,7 @@ export const columns = ({
           variant={
             status === 'ACTIVE'
               ? 'default'
-              : status === 'PENDING'
+              : status === 'PENDING_ACTIVATION'
                 ? 'secondary'
                 : status === 'SUSPENDED'
                   ? 'destructive'
@@ -113,14 +113,14 @@ export const columns = ({
           className={
             status === 'ACTIVE'
               ? 'bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900/20 dark:text-green-400'
-              : status === 'PENDING'
+              : status === 'PENDING_ACTIVATION'
                 ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-100 dark:bg-yellow-900/20 dark:text-yellow-400'
                 : status === 'SUSPENDED'
                   ? 'bg-red-100 text-red-800 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400'
                   : 'bg-gray-100 text-gray-800 hover:bg-gray-100 dark:bg-gray-900/20 dark:text-gray-400'
           }
         >
-          {status}
+          {status === 'PENDING_ACTIVATION' ? 'PENDING' : status}
         </Badge>
       )
     },
