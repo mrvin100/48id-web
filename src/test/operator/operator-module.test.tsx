@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import React from 'react'
@@ -115,6 +115,21 @@ describe('OperatorUsersModule', () => {
   })
 })
 
+const page = <T,>(
+  content: T[],
+  totalElements = content.length,
+  totalPages = 1
+) => ({
+  content,
+  totalElements,
+  totalPages,
+  size: 20,
+  number: 0,
+  first: true,
+  last: totalPages <= 1,
+  empty: content.length === 0,
+})
+
 // ── TrafficTable ───────────────────────────────────────────────────────────
 
 describe('TrafficTable', () => {
@@ -133,7 +148,7 @@ describe('TrafficTable', () => {
   it('renders traffic data', () => {
     vi.mocked(operatorHooks.useOperatorTraffic).mockReturnValue({
       data: {
-        apiKeyCalls: [
+        apiKeyCalls: page([
           {
             timestamp: '2024-01-01T10:00:00Z',
             ip: '1.2.3.4',
@@ -141,8 +156,8 @@ describe('TrafficTable', () => {
             method: 'GET',
             totalInWindow: 5,
           },
-        ],
-        memberActions: [
+        ]),
+        memberActions: page([
           {
             userId: 'u1',
             matricule: 'K48-B1-3',
@@ -150,7 +165,7 @@ describe('TrafficTable', () => {
             endpoint: '/operator/users',
             timestamp: '2024-01-01T10:01:00Z',
           },
-        ],
+        ]),
         generatedAt: '2024-01-01T10:05:00Z',
       },
       isLoading: false,
@@ -163,9 +178,29 @@ describe('TrafficTable', () => {
     expect(screen.getByText('GET')).toBeInTheDocument()
   })
 
+  it('pages through traffic and shows the page count', () => {
+    vi.mocked(operatorHooks.useOperatorTraffic).mockReturnValue({
+      data: {
+        apiKeyCalls: page([], 45, 3),
+        memberActions: page([], 2, 1),
+        generatedAt: '',
+      },
+      isLoading: false,
+      error: null,
+    } as unknown as ReturnType<typeof operatorHooks.useOperatorTraffic>)
+
+    render(<TrafficTable accountId="test-account-id" />, { wrapper })
+    expect(screen.getByText('Page 1 of 3')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(operatorHooks.useOperatorTraffic).toHaveBeenLastCalledWith(
+      'test-account-id',
+      1
+    )
+  })
+
   it('shows empty states for both sections', () => {
     vi.mocked(operatorHooks.useOperatorTraffic).mockReturnValue({
-      data: { apiKeyCalls: [], memberActions: [], generatedAt: '' },
+      data: { apiKeyCalls: page([]), memberActions: page([]), generatedAt: '' },
       isLoading: false,
       error: null,
     } as unknown as ReturnType<typeof operatorHooks.useOperatorTraffic>)
@@ -309,16 +344,19 @@ describe('OperatorDashboardModule', () => {
 
     vi.mocked(operatorHooks.useOperatorTraffic).mockReturnValue({
       data: {
-        apiKeyCalls: [
-          {
-            timestamp: '',
-            ip: '',
-            endpoint: '',
-            method: 'GET',
-            totalInWindow: 1,
-          },
-        ],
-        memberActions: [],
+        apiKeyCalls: page(
+          [
+            {
+              timestamp: '',
+              ip: '',
+              endpoint: '',
+              method: 'GET',
+              totalInWindow: 1,
+            },
+          ],
+          137
+        ),
+        memberActions: page([]),
         generatedAt: '',
       },
       isLoading: false,
@@ -328,5 +366,7 @@ describe('OperatorDashboardModule', () => {
     render(<OperatorDashboardModule accountId="test-account-id" />, { wrapper })
     expect(screen.getByText('Total Users')).toBeInTheDocument()
     expect(screen.getByText('42')).toBeInTheDocument()
+    // Counts come from the page totals, not from the rows of the first page.
+    expect(screen.getByText('137')).toBeInTheDocument()
   })
 })

@@ -9,6 +9,7 @@
  */
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod/v4'
@@ -24,6 +25,10 @@ import {
 } from 'lucide-react'
 import { PageHeader } from '@/components/global'
 import { useAuthStore } from '@/stores/auth-store'
+import { passwordPolicySchema } from '@/lib/validations'
+import { useChangePassword, useUpdateProfile } from '@/hooks/use-profile'
+import { readBffError } from '@/lib/bff/errors'
+import { ROUTES } from '@/lib/routes'
 import { SubmitButton } from '@/components/global/submit-button'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -45,10 +50,14 @@ import {
 } from '@/components/ui/dialog'
 import { toast } from 'sonner'
 
+// Matches the backend UpdateProfileRequest limits; batch is shown read-only.
 const profileSchema = z.object({
-  phone: z.string().optional(),
+  phone: z.string().max(30, 'Phone must not exceed 30 characters').optional(),
   batch: z.string().optional(),
-  specialization: z.string().optional(),
+  specialization: z
+    .string()
+    .max(100, 'Specialization must not exceed 100 characters')
+    .optional(),
 })
 
 type ProfileFormData = z.infer<typeof profileSchema>
@@ -56,7 +65,7 @@ type ProfileFormData = z.infer<typeof profileSchema>
 const passwordSchema = z
   .object({
     currentPassword: z.string().min(1, 'Current password is required'),
-    newPassword: z.string().min(8, 'Password must be at least 8 characters'),
+    newPassword: passwordPolicySchema,
     confirmPassword: z.string(),
   })
   .refine(data => data.newPassword === data.confirmPassword, {
@@ -68,6 +77,10 @@ type PasswordFormData = z.infer<typeof passwordSchema>
 
 export function SettingsModule() {
   const user = useAuthStore(state => state.user)
+  const logout = useAuthStore(state => state.logout)
+  const router = useRouter()
+  const updateProfile = useUpdateProfile()
+  const changePassword = useChangePassword()
   const [isEditing, setIsEditing] = useState(false)
   const [showPasswordDialog, setShowPasswordDialog] = useState(false)
   const [showCurrentPassword, setShowCurrentPassword] = useState(false)
@@ -92,24 +105,33 @@ export function SettingsModule() {
     },
   })
 
-  const onSubmit = async (_data: ProfileFormData) => {
+  const onSubmit = async (data: ProfileFormData) => {
     try {
-      // TODO: Implement PUT /me endpoint when available
+      await updateProfile.mutateAsync({
+        phone: data.phone?.trim() || undefined,
+        specialization: data.specialization?.trim() || undefined,
+      })
       toast.success('Profile updated successfully')
       setIsEditing(false)
-    } catch {
-      toast.error('Failed to update profile')
+    } catch (error) {
+      toast.error(await readBffError(error, 'Failed to update profile'))
     }
   }
 
-  const onPasswordSubmit = async (_data: PasswordFormData) => {
+  const onPasswordSubmit = async (data: PasswordFormData) => {
     try {
-      // TODO: Implement POST /auth/change-password endpoint when available
-      toast.success('Password changed successfully')
+      await changePassword.mutateAsync({
+        currentPassword: data.currentPassword,
+        newPassword: data.newPassword,
+      })
       setShowPasswordDialog(false)
       passwordForm.reset()
-    } catch {
-      toast.error('Failed to change password')
+      // The backend revoked every session: sign in again with the new password.
+      toast.success('Password changed. Please sign in with your new password.')
+      await logout()
+      router.push(ROUTES.LOGIN)
+    } catch (error) {
+      toast.error(await readBffError(error, 'Failed to change password'))
     }
   }
 

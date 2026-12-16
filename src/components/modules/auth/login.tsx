@@ -1,5 +1,4 @@
 'use client'
-
 /**
  * Login Module Component
  *
@@ -9,6 +8,7 @@
  * Requirements: 1.1, 1.4, 8.1, 9.1, 9.2
  */
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm, Controller } from 'react-hook-form'
@@ -45,10 +45,7 @@ const loginSchema = z.object({
       matriculePattern,
       'Matricule must be in format K48-B{n}-{seq} (e.g., K48-B1-1)'
     ),
-  password: z
-    .string()
-    .min(1, 'Password is required')
-    .min(6, 'Password must be at least 6 characters'),
+  password: z.string().min(1, 'Password is required'),
 })
 
 type LoginFormData = z.infer<typeof loginSchema>
@@ -206,7 +203,12 @@ export function LoginModule() {
                     </button>
                   </div>
                   <FieldDescription>
-                    Enter your password (minimum 6 characters)
+                    <Link
+                      href={ROUTES.FORGOT_PASSWORD}
+                      className="underline underline-offset-4"
+                    >
+                      Forgot your password?
+                    </Link>
                   </FieldDescription>
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
@@ -227,9 +229,8 @@ export function LoginModule() {
           {/* Help Text */}
           <div className="mt-6 text-center">
             <p className="text-xs text-gray-500">
-              Access is restricted to authorized administrators only.
-              <br />
-              Contact your system administrator if you need assistance.
+              Sign in with your K48 matricule. First time here? Use the
+              temporary password from your welcome email.
             </p>
           </div>
         </CardContent>

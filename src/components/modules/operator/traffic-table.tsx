@@ -4,12 +4,15 @@
  * Operator Traffic Table
  *
  * Displays API key calls and member actions for the operator's account.
+ * Both lists are paged together by the backend (same page and size).
  * WEB-S4-FE-08
  */
 
+import { useState } from 'react'
 import { Activity } from 'lucide-react'
 import { PageHeader } from '@/components/global'
 import { useOperatorTraffic } from '@/hooks/use-operator'
+import { Button } from '@/components/ui/button'
 import {
   Table,
   TableBody,
@@ -29,7 +32,15 @@ import {
 } from '@/components/ui/empty'
 
 export function TrafficTable({ accountId }: { accountId: string }) {
-  const { data, isLoading, error } = useOperatorTraffic(accountId)
+  const [page, setPage] = useState(0)
+  const { data, isLoading, error } = useOperatorTraffic(accountId, page)
+  const apiKeyCalls = data?.apiKeyCalls?.content ?? []
+  const memberActions = data?.memberActions?.content ?? []
+  const totalPages = Math.max(
+    data?.apiKeyCalls?.totalPages ?? 0,
+    data?.memberActions?.totalPages ?? 0,
+    1
+  )
 
   if (error) {
     return (
@@ -77,7 +88,7 @@ export function TrafficTable({ accountId }: { accountId: string }) {
                     ))}
                   </TableRow>
                 ))
-              ) : !data?.apiKeyCalls?.length ? (
+              ) : !apiKeyCalls.length ? (
                 <TableRow>
                   <TableCell colSpan={5} className="h-24">
                     <Empty>
@@ -94,7 +105,7 @@ export function TrafficTable({ accountId }: { accountId: string }) {
                   </TableCell>
                 </TableRow>
               ) : (
-                data.apiKeyCalls.map((call, i) => (
+                apiKeyCalls.map((call, i) => (
                   <TableRow key={i}>
                     <TableCell className="text-sm">
                       {new Date(call.timestamp).toLocaleString()}
@@ -143,7 +154,7 @@ export function TrafficTable({ accountId }: { accountId: string }) {
                     ))}
                   </TableRow>
                 ))
-              ) : !data?.memberActions?.length ? (
+              ) : !memberActions.length ? (
                 <TableRow>
                   <TableCell colSpan={4} className="h-24">
                     <Empty>
@@ -160,7 +171,7 @@ export function TrafficTable({ accountId }: { accountId: string }) {
                   </TableCell>
                 </TableRow>
               ) : (
-                data.memberActions.map((action, i) => (
+                memberActions.map((action, i) => (
                   <TableRow key={i}>
                     <TableCell className="font-mono text-sm">
                       {action.matricule}
@@ -181,6 +192,30 @@ export function TrafficTable({ accountId }: { accountId: string }) {
           </Table>
         </div>
       </section>
+
+      {!isLoading && totalPages > 1 && (
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page === 0}
+            onClick={() => setPage(p => Math.max(0, p - 1))}
+          >
+            Previous
+          </Button>
+          <span className="text-muted-foreground text-sm">
+            Page {page + 1} of {totalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= totalPages - 1}
+            onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
+          >
+            Next
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

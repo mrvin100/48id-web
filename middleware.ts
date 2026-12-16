@@ -26,6 +26,7 @@ const PUBLIC_ROUTES = [
   ROUTES.HOME,
   ROUTES.ACTIVATE_ACCOUNT,
   ROUTES.RESET_PASSWORD,
+  ROUTES.FORGOT_PASSWORD,
   ROUTES.OPERATOR_INVITE, // Accept operator invite (/operator-invite)
   '/accept-operator-invite', // Matches backend default email URL
 ]
@@ -34,8 +35,8 @@ const API_ROUTES = [
   ROUTES.API.AUTH.LOGIN,
   ROUTES.API.AUTH.LOGOUT,
   ROUTES.API.AUTH.REFRESH,
-  ROUTES.API.AUTH.ACTIVATE,
   ROUTES.API.AUTH.RESET_PASSWORD,
+  ROUTES.API.AUTH.FORGOT_PASSWORD,
   '/api/auth/accept-operator-invite', // Public — no JWT required, token in body
 ]
 

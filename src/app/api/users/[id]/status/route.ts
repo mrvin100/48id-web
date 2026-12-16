@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
+import { backendError } from '@/lib/bff/errors'
 
 export async function PUT(
   request: NextRequest,
@@ -32,12 +33,8 @@ export async function PUT(
       }
     )
 
-    if (!response.ok) {
-      return NextResponse.json(
-        { error: `Backend error: ${response.status}` },
-        { status: response.status }
-      )
-    }
+    // Keeps the backend reason, e.g. 409 INVALID_STATUS_TRANSITION.
+    if (!response.ok) return backendError(response)
 
     return NextResponse.json(await response.json())
   } catch (error) {

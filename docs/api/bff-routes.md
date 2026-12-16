@@ -42,15 +42,19 @@ Invalidates the session server-side and clears both auth cookies. Also removes `
 
 ---
 
-### `POST /api/auth/activate`
-
-Activates a student account using a token from the activation email.
-
----
-
 ### `POST /api/auth/reset-password`
 
 Resets password using a token from the reset email.
+
+### `POST /api/auth/change-password`
+
+The signed-in user changes their password (`currentPassword`, `newPassword`). The backend revokes every refresh token, so the UI signs the user out. A wrong current password is answered with 400 (not 401) so the client does not try a token refresh.
+
+### `GET /api/me` / `PUT /api/me`
+
+Profile of the signed-in user. `PUT` accepts only `phone` and `specialization`, as the backend does.
+
+Accounts are activated by the first successful login. `/activate-account` only redirects old email links to `/login`.
 
 ---
 
@@ -72,9 +76,23 @@ Update user profile fields.
 
 Force a password reset email to the user.
 
-### `PATCH /api/users/[id]/status`
+### `PUT /api/users/[id]/status`
 
-Change user status (`ACTIVE` | `SUSPENDED` | `INACTIVE`).
+Change user status (`ACTIVE` | `SUSPENDED`). Allowed transitions: `PENDING_ACTIVATION` → `ACTIVE` or `SUSPENDED`, `ACTIVE` → `SUSPENDED`, `SUSPENDED` → `ACTIVE`; any other answers 409 `INVALID_STATUS_TRANSITION` with the backend message.
+
+### `PUT /api/users/[id]/role`
+
+Change a user's role (`STUDENT` | `ADMIN`). `OPERATOR` or an unknown role answers 400 `INVALID_ROLE`.
+
+### `POST /api/users/[id]/unlock`
+
+Lift a lockout caused by failed logins.
+
+### `DELETE /api/users/[id]`
+
+Soft delete: the user is suspended and their sessions are revoked.
+
+Error responses of these routes carry the backend `detail` as `error`, plus `code`.
 
 ---
 
@@ -82,7 +100,7 @@ Change user status (`ACTIVE` | `SUSPENDED` | `INACTIVE`).
 
 ### `GET /api/admin/audit-log`
 
-Paginated audit log. Query params: `page`, `size`, `eventType`, `dateFrom`, `dateTo`.
+Paginated audit log. Query params: `page`, `size`, `eventType`, `matricule` (exact, `K48-B{n}-{seq}`), `status` (`SUCCESS` | `FAILURE` | `ERROR`), `from`, `to` (`yyyy-MM-dd`, UTC days). Each entry includes `status` and `details`.
 
 ### `GET /api/admin/api-keys`
 
@@ -120,13 +138,17 @@ Returns recent audit events for the activity feed.
 
 Returns `AggregatedTrafficView`: list of all operator accounts with their `apiKeyTraffic` (totalCalls, last24h, lastCalledAt) and `memberActivity` (totalActions, last24h, lastActionAt) stats. Admin only.
 
+### `GET /api/dashboard/traffic/stats`
+
+Chart-ready traffic from `GET /admin/traffic/stats`: `callsOverTime` (API calls per UTC bucket) and `activityByOperator`. Query: `granularity` (`HOUR` 24 h, `DAY` 30 days, `WEEK` 12 weeks, `MONTH` 12 months), optional `from` / `to` ISO instants. Admin only.
+
 ---
 
 ## Operator Account Routes
 
 ### `GET /api/operator/accounts`
 
-List all operator accounts the authenticated user belongs to (as owner or collaborator). Used to populate student dashboard and operators page.
+Operator accounts the authenticated user belongs to (as owner or collaborator), as a Spring page (`content`, `totalElements`, ...). Forwards `page` and `size`. The UI reads one page of 100, which covers every realistic membership count.
 
 ### `POST /api/operator/accounts`
 
@@ -138,7 +160,7 @@ Delete an operator account (OWNER only).
 
 ### `GET /api/operator/accounts/[id]/members`
 
-List all members of an operator account with `id, userId, matricule, name, memberRole, status, createdAt`.
+Members of an operator account with `id, userId, matricule, name, memberRole, status, createdAt`, as a Spring page. Forwards `page` and `size`; the caller must be an active member.
 
 ### `POST /api/operator/accounts/[id]/invite`
 
@@ -163,11 +185,11 @@ Returns paginated list of 48ID users who authenticated externally via this opera
 
 ### `GET /api/operator/audit-log?accountId=`
 
-Returns paginated audit log scoped to the operator account.
+Returns the paginated audit log of the account's active members. Same filters as the admin audit log (`eventType`, `matricule`, `status`, `from`, `to`).
 
 ### `GET /api/operator/traffic?accountId=`
 
-Returns traffic data for a specific operator account: `apiKeyCalls[]` and `memberActions[]`.
+Returns traffic for one operator account: `apiKeyCalls` and `memberActions`, each a Spring page using the same `page` and `size`.
 
 ### `GET /api/operator/api-keys?accountId=`
 
@@ -204,11 +226,3 @@ Dry-run CSV validation (returns errors without importing).
 ### `POST /api/csv/import`
 
 Import users from validated CSV.
-
----
-
-## Health
-
-### `GET /api/health`
-
-Returns `{ status: "ok" }`. Used for monitoring.

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { config } from '@/lib/env'
+import { forwardPagingParams, withQuery } from '@/lib/bff/pagination'
 
 export async function GET(request: NextRequest) {
   const cookieStore = await cookies()
@@ -11,15 +12,20 @@ export async function GET(request: NextRequest) {
       { status: 401 }
     )
 
-  const accountId = new URL(request.url).searchParams.get('accountId')
+  const searchParams = new URL(request.url).searchParams
+  const accountId = searchParams.get('accountId')
   if (!accountId)
     return NextResponse.json(
       { error: 'accountId is required' },
       { status: 400 }
     )
 
+  const query = forwardPagingParams(
+    searchParams,
+    new URLSearchParams({ accountId })
+  )
   const response = await fetch(
-    `${config.backend.apiUrl}/operator/traffic?accountId=${accountId}`,
+    withQuery(`${config.backend.apiUrl}/operator/traffic`, query),
     { headers: { Authorization: `Bearer ${jwtToken}` } }
   )
   if (!response.ok)

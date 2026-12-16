@@ -12,8 +12,9 @@ export const ROUTES = {
   ACCESS_DENIED: '/access-denied',
 
   // Auth routes
-  ACTIVATE_ACCOUNT: '/activate-account',
+  ACTIVATE_ACCOUNT: '/activate-account', // Legacy email links, redirects to login
   RESET_PASSWORD: '/reset-password',
+  FORGOT_PASSWORD: '/forgot-password',
   OPERATOR_INVITE: '/operator-invite',
   ACCEPT_OPERATOR_INVITE: '/accept-operator-invite', // Matches backend email URL default
 
@@ -48,11 +49,13 @@ export const ROUTES = {
   API: {
     AUTH: {
       LOGIN: '/api/auth/login',
-      ACTIVATE: '/api/auth/activate',
       RESET_PASSWORD: '/api/auth/reset-password',
+      FORGOT_PASSWORD: '/api/auth/forgot-password',
       LOGOUT: '/api/auth/logout',
       REFRESH: '/api/auth/refresh',
+      CHANGE_PASSWORD: '/api/auth/change-password',
     },
+    ME: '/api/me',
     USERS: {
       LIST: '/api/users',
       DETAIL: (id: string) => `/api/users/${id}`,
@@ -64,9 +67,6 @@ export const ROUTES = {
       IMPORT: '/api/csv/import',
       TEMPLATE: '/api/csv/template',
       VALIDATE: '/api/csv/validate',
-    },
-    AUDIT: {
-      LOGS: '/api/audit/logs',
     },
     API_KEYS: {
       LIST: '/api/api-keys',

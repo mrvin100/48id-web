@@ -14,6 +14,13 @@ import { Calendar as CalendarIcon, Search, X, FileText } from 'lucide-react'
 import { PageHeader } from '@/components/global'
 import { useAuditLog } from '@/hooks/use-audit'
 import { AuditEventBadge } from './audit-event-badge'
+import { AuditStatusBadge } from './audit-status-badge'
+import {
+  AUDIT_EVENT_TYPES,
+  AUDIT_OUTCOMES,
+  MATRICULE_PATTERN,
+  type AuditOutcome,
+} from '@/lib/audit-events'
 import {
   Table,
   TableBody,
@@ -51,6 +58,7 @@ const PAGE_SIZE = 20
 
 export function AuditLogModule() {
   const [eventType, setEventType] = useState<string>('all')
+  const [status, setStatus] = useState<string>('all')
   const [search, setSearch] = useState<string>('')
   const [dateFrom, setDateFrom] = useState<Date | undefined>()
   const [dateTo, setDateTo] = useState<Date | undefined>()
@@ -59,6 +67,10 @@ export function AuditLogModule() {
   // Reset to page 0 when filters change
   const handleEventTypeChange = (value: string) => {
     setEventType(value)
+    setPage(0)
+  }
+  const handleStatusChange = (value: string) => {
+    setStatus(value)
     setPage(0)
   }
   const handleSearchChange = (value: string) => {
@@ -74,8 +86,15 @@ export function AuditLogModule() {
     setPage(0)
   }
 
+  // A full matricule is filtered by the backend across all pages.
+  const matricule = MATRICULE_PATTERN.test(search.trim())
+    ? search.trim().toUpperCase()
+    : undefined
+
   const { data, isLoading, error } = useAuditLog({
     eventType: eventType !== 'all' ? eventType : undefined,
+    status: status !== 'all' ? (status as AuditOutcome) : undefined,
+    matricule,
     dateFrom: dateFrom ? format(dateFrom, 'yyyy-MM-dd') : undefined,
     dateTo: dateTo ? format(dateTo, 'yyyy-MM-dd') : undefined,
     page,
@@ -86,16 +105,17 @@ export function AuditLogModule() {
   const totalPages = data?.totalPages ?? 1
   const totalElements = data?.totalElements ?? 0
 
-  // Client-side search filter (server doesn't support text search)
-  const filteredEvents = search
-    ? events.filter(
-        e =>
-          e.userName?.toLowerCase().includes(search.toLowerCase()) ||
-          e.userMatricule?.toLowerCase().includes(search.toLowerCase()) ||
-          e.eventType?.toLowerCase().includes(search.toLowerCase()) ||
-          e.ipAddress?.toLowerCase().includes(search.toLowerCase())
-      )
-    : events
+  // Other text is matched on the current page only (no full-text search on the server).
+  const filteredEvents =
+    search && !matricule
+      ? events.filter(
+          e =>
+            e.userName?.toLowerCase().includes(search.toLowerCase()) ||
+            e.userMatricule?.toLowerCase().includes(search.toLowerCase()) ||
+            e.eventType?.toLowerCase().includes(search.toLowerCase()) ||
+            e.ipAddress?.toLowerCase().includes(search.toLowerCase())
+        )
+      : events
 
   if (error) {
     return (
@@ -123,7 +143,7 @@ export function AuditLogModule() {
         <div className="relative min-w-[200px] flex-1">
           <Search className="text-muted-foreground absolute top-2.5 left-2 h-4 w-4" />
           <Input
-            placeholder="Search by user, matricule, event, IP..."
+            placeholder="Matricule (K48-B1-1) or text on this page..."
             value={search}
             onChange={e => handleSearchChange(e.target.value)}
             className="pl-8"
@@ -146,15 +166,25 @@ export function AuditLogModule() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Events</SelectItem>
-            <SelectItem value="LOGIN_SUCCESS">Login Success</SelectItem>
-            <SelectItem value="LOGIN_FAILURE">Login Failure</SelectItem>
-            <SelectItem value="LOGOUT">Logout</SelectItem>
-            <SelectItem value="ACCOUNT_LOCKED">Account Locked</SelectItem>
-            <SelectItem value="PASSWORD_CHANGED">Password Changed</SelectItem>
-            <SelectItem value="ROLE_CHANGED">Role Changed</SelectItem>
-            <SelectItem value="CSV_IMPORT">CSV Import</SelectItem>
-            <SelectItem value="API_KEY_CREATED">API Key Created</SelectItem>
-            <SelectItem value="API_KEY_REVOKED">API Key Revoked</SelectItem>
+            {AUDIT_EVENT_TYPES.map(type => (
+              <SelectItem key={type.value} value={type.value}>
+                {type.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={status} onValueChange={handleStatusChange}>
+          <SelectTrigger className="w-[150px]">
+            <SelectValue placeholder="Filter by status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+            {AUDIT_OUTCOMES.map(outcome => (
+              <SelectItem key={outcome.value} value={outcome.value}>
+                {outcome.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
 
@@ -224,6 +254,7 @@ export function AuditLogModule() {
           <TableHeader>
             <TableRow>
               <TableHead>Event Type</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead>User</TableHead>
               <TableHead>IP Address</TableHead>
               <TableHead>Timestamp</TableHead>
@@ -233,7 +264,7 @@ export function AuditLogModule() {
             {isLoading ? (
               Array.from({ length: 10 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 4 }).map((__, j) => (
+                  {Array.from({ length: 5 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-6 w-28" />
                     </TableCell>
@@ -242,7 +273,7 @@ export function AuditLogModule() {
               ))
             ) : filteredEvents.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className="h-32">
+                <TableCell colSpan={5} className="h-32">
                   <Empty>
                     <EmptyHeader>
                       <EmptyMedia variant="icon">
@@ -261,6 +292,9 @@ export function AuditLogModule() {
                 <TableRow key={event.id}>
                   <TableCell>
                     <AuditEventBadge eventType={event.eventType} />
+                  </TableCell>
+                  <TableCell>
+                    <AuditStatusBadge status={event.status} />
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col">

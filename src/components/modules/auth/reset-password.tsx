@@ -18,19 +18,11 @@ import {
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useResetPassword } from '@/hooks/use-activation'
 import { ROUTES } from '@/lib/routes'
-
-// Must match backend PasswordPolicyService exactly
-const passwordSchema = z
-  .string()
-  .min(8, 'At least 8 characters')
-  .regex(/[A-Z]/, 'At least one uppercase letter (A-Z)')
-  .regex(/[a-z]/, 'At least one lowercase letter (a-z)')
-  .regex(/[0-9]/, 'At least one digit (0-9)')
-  .regex(/[@$!%*?&]/, 'At least one special character (@$!%*?&)')
+import { passwordPolicySchema } from '@/lib/validations'
 
 const schema = z
   .object({
-    newPassword: passwordSchema,
+    newPassword: passwordPolicySchema,
     confirmPassword: z.string(),
   })
   .refine(d => d.newPassword === d.confirmPassword, {

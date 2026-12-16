@@ -135,7 +135,7 @@ export function ProvisioningModule() {
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
                 You are about to import {successCount} users. This action will
-                create user accounts and send activation emails.
+                create user accounts and send welcome emails.
               </AlertDescription>
             </Alert>
 
