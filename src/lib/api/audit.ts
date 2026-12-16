@@ -6,6 +6,7 @@
  */
 
 import { apiClient } from './client'
+import type { AuditOutcome } from '@/lib/audit-events'
 
 // Types
 export interface AuditEvent {
@@ -16,12 +17,19 @@ export interface AuditEvent {
   userMatricule: string
   ipAddress: string
   timestamp: string
+  /** SUCCESS, FAILURE or ERROR; missing on entries written before the outcome existed. */
+  status?: AuditOutcome
+  /** Structured details recorded with the event (admin audit log only). */
+  details?: Record<string, unknown> | null
   metadata?: Record<string, unknown>
 }
 
 export interface AuditFilters {
   eventType?: string
   userId?: string
+  /** Exact matricule, resolved to a user by the backend. */
+  matricule?: string
+  status?: AuditOutcome
   dateFrom?: string
   dateTo?: string
   page?: number
@@ -35,9 +43,27 @@ export interface BackendAuditEvent {
   userName?: string
   userMatricule?: string
   action: string
+  status?: AuditOutcome | null
+  details?: Record<string, unknown> | null
   ipAddress: string
   userAgent: string
   timestamp: string
+}
+
+/** Maps a backend audit entry to the shape the audit tables display. */
+export function toAuditEvent(event: BackendAuditEvent): AuditEvent {
+  return {
+    id: event.id,
+    eventType: event.action,
+    userId: event.userId,
+    userName: event.userName || event.userId || 'System',
+    userMatricule: event.userMatricule ?? '',
+    ipAddress: event.ipAddress,
+    timestamp: event.timestamp,
+    status: event.status ?? undefined,
+    details: event.details ?? null,
+    metadata: event.userAgent ? { userAgent: event.userAgent } : undefined,
+  }
 }
 
 export interface PaginatedAuditEventsResponse {
@@ -61,7 +87,9 @@ export const auditApi = {
     const searchParams = new URLSearchParams()
 
     if (filters?.userId) searchParams.set('userId', filters.userId)
+    if (filters?.matricule) searchParams.set('matricule', filters.matricule)
     if (filters?.eventType) searchParams.set('eventType', filters.eventType)
+    if (filters?.status) searchParams.set('status', filters.status)
     if (filters?.dateFrom) searchParams.set('from', filters.dateFrom)
     if (filters?.dateTo) searchParams.set('to', filters.dateTo)
     if (filters?.page !== undefined)
@@ -83,19 +111,7 @@ export const auditApi = {
       }>()
 
     // Transform backend response to frontend format
-    return {
-      ...response,
-      content: response.content.map(event => ({
-        id: event.id,
-        eventType: event.action,
-        userId: event.userId,
-        userName: event.userName ?? event.userId,
-        userMatricule: event.userMatricule ?? '',
-        ipAddress: event.ipAddress,
-        timestamp: event.timestamp,
-        metadata: event.userAgent ? { userAgent: event.userAgent } : undefined,
-      })),
-    }
+    return { ...response, content: response.content.map(toAuditEvent) }
   },
 }
 

@@ -21,10 +21,11 @@ const eventVariantMap: Record<
   'default' | 'destructive' | 'secondary' | 'outline'
 > = {
   LOGIN_SUCCESS: 'default',
-  LOGIN_FAILURE: 'destructive',
+  LOGIN_FAILED: 'destructive',
   LOGOUT: 'secondary',
   ACCOUNT_LOCKED: 'destructive',
-  ACCOUNT_UNLOCKED: 'default',
+  ACCOUNT_UNLOCKED_BY_ADMIN: 'default',
+  ACCOUNT_ACTIVATED: 'default',
   PASSWORD_CHANGED: 'secondary',
   PASSWORD_RESET_REQUESTED: 'secondary',
   PASSWORD_RESET_COMPLETED: 'default',
@@ -40,7 +41,7 @@ const eventVariantMap: Record<
 const eventColorMap: Record<string, string> = {
   LOGIN_SUCCESS:
     'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400',
-  LOGIN_FAILURE: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400',
+  LOGIN_FAILED: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400',
   ACCOUNT_LOCKED:
     'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400',
   ACCOUNT_SUSPENDED:
@@ -68,7 +69,7 @@ export function AuditEventBadge({
 
   return (
     <Badge variant={variant} className={cn(colorClass, className)}>
-      {eventType.replace(/_/g, ' ')}
+      {(eventType ?? 'UNKNOWN').replace(/_/g, ' ')}
     </Badge>
   )
 }
