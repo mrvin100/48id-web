@@ -34,7 +34,6 @@ const API_ROUTES = [
   ROUTES.API.AUTH.LOGIN,
   ROUTES.API.AUTH.LOGOUT,
   ROUTES.API.AUTH.REFRESH,
-  ROUTES.API.AUTH.ACTIVATE,
   ROUTES.API.AUTH.RESET_PASSWORD,
   '/api/auth/accept-operator-invite', // Public — no JWT required, token in body
 ]
