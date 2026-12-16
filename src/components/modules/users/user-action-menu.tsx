@@ -33,6 +33,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
+import { readBffError } from '@/lib/bff/errors'
 import { useForcePasswordReset, useChangeUserStatus } from '@/hooks/use-users'
 
 interface UserActionMenuProps {
@@ -51,8 +52,10 @@ export function UserActionMenu({ user }: UserActionMenuProps) {
       await forcePasswordReset.mutateAsync(user.id)
       toast.success('Password reset email sent successfully')
       setShowPasswordResetDialog(false)
-    } catch (_error) {
-      toast.error('Failed to send password reset email')
+    } catch (error) {
+      toast.error(
+        await readBffError(error, 'Failed to send password reset email')
+      )
       setShowPasswordResetDialog(false)
     }
   }
@@ -67,8 +70,9 @@ export function UserActionMenu({ user }: UserActionMenuProps) {
         `User ${user.status === 'SUSPENDED' ? 'reactivated' : 'suspended'} successfully`
       )
       setShowSuspendDialog(false)
-    } catch (_error) {
-      toast.error('Failed to update user status')
+    } catch (error) {
+      // e.g. "Cannot change status from PENDING_ACTIVATION to ACTIVE" (409)
+      toast.error(await readBffError(error, 'Failed to update user status'))
       setShowSuspendDialog(false)
     }
   }
