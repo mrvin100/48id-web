@@ -77,6 +77,15 @@ export function LoginModule() {
 
       if (response.success) {
         const roles = useAuthStore.getState().user?.roles ?? []
+        // First login with the temporary password: the backend asks the
+        // client to have the user choose a new one before anything else.
+        if (response.requiresPasswordChange) {
+          const isAdmin = roles.some(r => r.replace('ROLE_', '') === 'ADMIN')
+          router.push(
+            `${isAdmin ? ROUTES.SETTINGS : ROUTES.STUDENT.PROFILE}?changePassword=1`
+          )
+          return
+        }
         router.push(
           roles.includes('OPERATOR')
             ? ROUTES.OPERATOR.DASHBOARD

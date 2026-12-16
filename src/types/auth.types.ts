@@ -56,6 +56,8 @@ export interface AuthResponse {
   success: boolean
   user?: User
   message?: string
+  /** True while the account still uses its temporary password (E07-03). */
+  requiresPasswordChange?: boolean
   expiresAt?: string
 }
 // Authentication Error Interface
@@ -89,6 +91,7 @@ export interface LoginResponse {
   user?: User
   message?: string
   redirectUrl?: string
+  requiresPasswordChange?: boolean
 }
 
 export interface LogoutResponse {

@@ -12,7 +12,11 @@ const logout = vi.fn().mockResolvedValue(undefined)
 const updateProfile = vi.fn()
 const changePassword = vi.fn()
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+let searchParams = new URLSearchParams()
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push }),
+  useSearchParams: () => searchParams,
+}))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/stores/auth-store', () => ({
   useAuthStore: (selector: (s: unknown) => unknown) =>
@@ -80,6 +84,7 @@ describe('backendError / readBffError', () => {
 
 describe('SettingsModule', () => {
   beforeEach(() => {
+    searchParams = new URLSearchParams()
     vi.clearAllMocks()
     logout.mockResolvedValue(undefined)
   })
@@ -124,5 +129,12 @@ describe('SettingsModule', () => {
     expect(logout).toHaveBeenCalled()
     expect(push).toHaveBeenCalledWith('/login')
     expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('opens the password dialog after a first login with a temporary password', () => {
+    searchParams = new URLSearchParams('changePassword=1')
+    render(<SettingsModule />)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText(/temporary password/i)).toBeInTheDocument()
   })
 })

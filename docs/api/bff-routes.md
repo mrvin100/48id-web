@@ -15,7 +15,7 @@ The BFF layer:
 
 ### `POST /api/auth/login`
 
-Authenticates a user, sets `auth-token` + `refresh-token` HttpOnly cookies, stores user data in auth store.
+Authenticates a user, sets `auth-token` + `refresh-token` HttpOnly cookies, stores user data in auth store. The response carries `requiresPasswordChange`; when it is true (temporary password from provisioning), the login page sends admins to `/dashboard/settings?changePassword=1` and students to `/dashboard/profile?changePassword=1`, which open the password dialog.
 
 **Request body:**
 
