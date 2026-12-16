@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/app-sidebar'
 import { Button } from '@/components/ui/button'
+import { OperatorAccountSwitcher } from '@/components/modules/operator'
 
 interface DashboardShellProps {
   children: ReactNode
@@ -57,7 +58,8 @@ export function DashboardShell({
           <div className="flex flex-1 items-center gap-2">
             <h1 className="text-lg font-semibold">{portalTitle}</h1>
           </div>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-2">
+            <OperatorAccountSwitcher />
             <ThemeToggle />
           </div>
         </header>

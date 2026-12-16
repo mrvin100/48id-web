@@ -31,14 +31,15 @@ When a student creates an operator account or accepts an invite, the backend gra
 
 ## Client-Side Operator Mode
 
-Operator mode switching is handled by **Zustand `operator-store`** with `persist` middleware (sessionStorage):
+Operator mode switching is handled by **Zustand `operator-store`** with `persist` middleware (sessionStorage). The account switcher in the header (`OperatorAccountSwitcher`) is the single entry point: it lists the student's active operator accounts and calls `useOperatorSwitch()`, which the sidebar and the operators page reuse.
 
 ```
-Student selects operator → selectOperator() → isOperatorMode=true → JWT refresh → navigate to /dashboard
+Header switcher → pick account → JWT refresh → selectOperator() → isOperatorMode=true
+  → on an operator page: same page with the new ?accountId=  · elsewhere: /dashboard
 Dashboard → StudentDashboardWrapper → reads isOperatorMode → renders OperatorDashboardModule
 Sidebar → reads isOperatorMode → shows operator tabs with ?accountId=xxx in URLs
 Page routes → read accountId from searchParams → render operator-scoped modules
-"Back to Student View" → clearOperator() → isOperatorMode=false → student nav restores
+"Student view" in the switcher or "Back to Student View" in the sidebar → clearOperator() → isOperatorMode=false → student nav restores
 Logout → sessionStorage cleared → next login always starts in student view
 ```
 
