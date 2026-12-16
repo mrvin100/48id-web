@@ -66,7 +66,7 @@ Page (server component)
 src/
   app/
     api/                    # BFF route handlers
-      auth/                 # login, logout, refresh, activate, reset-password
+      auth/                 # login, logout, refresh, reset-password, change-password
       users/                # admin user management
       admin/                # audit-log, api-keys, csv import
       dashboard/            # metrics, login-activity, recent-activity, traffic
@@ -99,7 +99,7 @@ src/
       operator/             # OperatorUsersModule (Members tab + API Consumers tab),
                             # TrafficTable, ApiKeyPanel, OperatorAuditModule
       student/              # StudentOperatorsModule (create, list, enter, delete)
-      auth/                 # Login, Logout, ActivateAccount, ResetPassword, AccessDenied
+      auth/                 # Login, Logout, ResetPassword, AccessDenied
       csv-import/           # ProvisioningModule
       settings/             # SettingsModule
 
