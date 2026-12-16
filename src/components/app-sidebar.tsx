@@ -44,6 +44,7 @@ import {
 } from '@/stores/operator-store'
 import { UserRole } from '@/types/auth.types'
 import { resolvePrimaryRole } from '@/lib/role-utils'
+import { useOperatorSwitch } from '@/hooks/use-operator-switch'
 
 export function AppSidebar() {
   const pathname = usePathname()
@@ -53,8 +54,8 @@ export function AppSidebar() {
   // Wait for sessionStorage hydration so isOperatorMode reflects persisted state.
   // Until hydrated, we show student nav (safe default) to avoid a flash of wrong tabs.
   const hydrated = useOperatorHydrated()
-  const { selectedOperator, isOperatorMode, clearOperator } =
-    useOperatorContext()
+  const { selectedOperator, isOperatorMode } = useOperatorContext()
+  const { switchToStudentView } = useOperatorSwitch()
 
   const role: UserRole = resolvePrimaryRole(user?.roles)
   const isStudent = role === UserRole.STUDENT
@@ -82,13 +83,6 @@ export function AppSidebar() {
     } finally {
       router.push(ROUTES.LOGIN)
     }
-  }
-
-  const handleExitOperatorMode = () => {
-    clearOperator()
-    // Navigate to dashboard — page.tsx will show StudentDashboardWrapper which
-    // now renders StudentDashboardModule since isOperatorMode is false
-    router.push(ROUTES.DASHBOARD)
   }
 
   return (
@@ -159,7 +153,7 @@ export function AppSidebar() {
             <>
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  onClick={handleExitOperatorMode}
+                  onClick={switchToStudentView}
                   className="text-muted-foreground hover:text-foreground"
                 >
                   <ArrowLeft className="h-4 w-4" />

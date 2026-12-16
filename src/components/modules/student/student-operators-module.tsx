@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
 import { PageHeader } from '@/components/global'
 import {
   useOperatorAccounts,
@@ -9,7 +8,7 @@ import {
   useDeleteOperatorAccount,
 } from '@/hooks/use-operator'
 import { useOperatorContext } from '@/stores/operator-store'
-import { useAuthStore } from '@/stores/auth-store'
+import { useOperatorSwitch } from '@/hooks/use-operator-switch'
 import {
   Table,
   TableBody,
@@ -39,8 +38,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Building2, LogIn, Plus, Trash2, Users } from 'lucide-react'
-import { ROUTES } from '@/lib/routes'
+import { Building2, Plus, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { MemberManagementPanel } from '@/components/modules/operator/member-management-panel'
 import {
@@ -59,14 +57,12 @@ const SKELETON_ROW_KEYS = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6']
 const SKELETON_CELL_KEYS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']
 
 export function StudentOperatorsModule() {
-  const router = useRouter()
   const [page, setPage] = useState(0)
   const [showCreateDialog, setShowCreateDialog] = useState(false)
 
   const { data, isLoading, error } = useOperatorAccounts()
-  const { selectOperator, selectedOperator, clearOperator } =
-    useOperatorContext()
-  const refreshUser = useAuthStore(state => state.refreshUser)
+  const selectedOperator = useOperatorContext(state => state.selectedOperator)
+  const { switchToAccount, switchToStudentView } = useOperatorSwitch()
   const { mutate: createAccount, isPending: isCreating } =
     useCreateOperatorAccount()
   const { mutate: deleteAccount, isPending: isDeleting } =
@@ -87,28 +83,6 @@ export function StudentOperatorsModule() {
     return operators.slice(start, start + PAGE_SIZE)
   }, [operators, page])
 
-  const handleSelectOperator = async (operator: (typeof operators)[0]) => {
-    // Refresh JWT to ensure ROLE_OPERATOR is present in the token before making
-    // operator API calls. The backend assigns ROLE_OPERATOR when a user becomes
-    // an operator member — but the current JWT still holds the old roles until refreshed.
-    try {
-      const refreshRes = await fetch('/api/auth/refresh', { method: 'POST' })
-      if (refreshRes.ok) {
-        // Sync the auth store so the in-memory roles reflect the new JWT claims
-        await refreshUser()
-      }
-    } catch {
-      // Non-critical — continue; worst case the user sees a 401 and can retry
-    }
-
-    selectOperator({
-      id: operator.id,
-      name: operator.name,
-      role: operator.memberRole === 'OWNER' ? 'OWN' : 'COLLABORATOR',
-    })
-    router.push(ROUTES.DASHBOARD)
-  }
-
   const handleDelete = (id: string, name: string) => {
     setDeleteTarget({ id, name })
   }
@@ -119,8 +93,7 @@ export function StudentOperatorsModule() {
       onSuccess: () => {
         // If deleting the currently selected operator, exit operator mode
         if (selectedOperator?.id === deleteTarget.id) {
-          clearOperator()
-          router.push(ROUTES.DASHBOARD)
+          switchToStudentView()
         }
         toast.success(`Operator account "${deleteTarget.name}" deleted`)
         setDeleteTarget(null)
@@ -145,32 +118,16 @@ export function StudentOperatorsModule() {
           setShowCreateDialog(false)
           toast.success(`Operator account "${newAccount.name}" created`)
 
-          // Refresh JWT so the new ROLE_OPERATOR claim is in the token.
-          // The backend adds ROLE_OPERATOR when a student creates an account,
-          // but the current JWT still has only ROLE_STUDENT until refreshed.
-          try {
-            const refreshRes = await fetch('/api/auth/refresh', {
-              method: 'POST',
-            })
-            if (refreshRes.ok) {
-              // Sync the auth store so in-memory roles include ROLE_OPERATOR
-              await refreshUser()
-            } else {
-              toast.warning(
-                'Session refresh failed — some operator features may require re-login'
-              )
-            }
-          } catch {
-            // Non-critical: user can still navigate, worst case they re-login
-          }
-
-          // Auto-select the new account and go to its dashboard
-          selectOperator({
-            id: newAccount.id,
-            name: newAccount.name,
-            role: 'OWN',
+          // Enter the new account right away; this refreshes the JWT so it carries ROLE_OPERATOR
+          const tokenRefreshed = await switchToAccount({
+            ...newAccount,
+            memberRole: 'OWNER',
           })
-          router.push(ROUTES.DASHBOARD)
+          if (!tokenRefreshed) {
+            toast.warning(
+              'Session refresh failed — some operator features may require re-login'
+            )
+          }
         },
         onError: () => toast.error('Failed to create operator account'),
       }
@@ -236,18 +193,6 @@ export function StudentOperatorsModule() {
           </TableCell>
           <TableCell>
             <div className="flex items-center gap-2">
-              <Button
-                variant={isSelected ? 'secondary' : 'default'}
-                size="sm"
-                onClick={e => {
-                  e.stopPropagation()
-                  handleSelectOperator(operator)
-                }}
-                disabled={operator.memberStatus !== 'ACTIVE'}
-              >
-                <LogIn className="mr-1 h-3 w-3" />
-                {isSelected ? 'Active' : 'Enter'}
-              </Button>
               {isOwner && (
                 <Button
                   variant="ghost"

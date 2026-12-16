@@ -2,16 +2,13 @@
 
 import Link from 'next/link'
 import { useMemo } from 'react'
-import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth-store'
-import { useOperatorContext } from '@/stores/operator-store'
 import { useOperatorAccounts } from '@/hooks/use-operator'
 import { PageHeader } from '@/components/global'
 import { getDashboardTitle } from '@/lib/role-utils'
 import { UserRole } from '@/types/auth.types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -29,7 +26,6 @@ import {
   BookOpen,
   Clock,
   Building2,
-  LogIn,
   Crown,
   Users,
   ArrowRight,
@@ -67,23 +63,7 @@ function statusVariant(
 // ── Operator Row ──────────────────────────────────────────────────────────────
 
 function OperatorRow({ account }: { account: MyOperatorAccount }) {
-  const router = useRouter()
-  const { selectOperator } = useOperatorContext()
   const isOwner = account.memberRole === 'OWNER'
-
-  const handleEnter = async () => {
-    try {
-      await fetch('/api/auth/refresh', { method: 'POST' })
-    } catch {
-      // non-critical
-    }
-    selectOperator({
-      id: account.id,
-      name: account.name,
-      role: isOwner ? 'OWN' : 'COLLABORATOR',
-    })
-    router.push(ROUTES.DASHBOARD)
-  }
 
   return (
     <TableRow>
@@ -108,17 +88,6 @@ function OperatorRow({ account }: { account: MyOperatorAccount }) {
         >
           {account.memberStatus}
         </Badge>
-      </TableCell>
-      <TableCell>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={handleEnter}
-          disabled={account.memberStatus !== 'ACTIVE'}
-        >
-          <LogIn className="mr-1 h-3 w-3" />
-          Enter
-        </Button>
       </TableCell>
     </TableRow>
   )
@@ -318,7 +287,6 @@ export function StudentDashboardModule() {
                   <TableHead>Account</TableHead>
                   <TableHead>Your Role</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
