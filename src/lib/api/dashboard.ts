@@ -63,6 +63,24 @@ export interface AggregatedTrafficView {
   generatedAt: string
 }
 
+// ── Admin traffic stats (GET /admin/traffic/stats) ───────────────────────
+
+export type TrafficGranularity = 'HOUR' | 'DAY' | 'WEEK' | 'MONTH'
+
+export interface TrafficStats {
+  granularity: TrafficGranularity
+  from: string
+  to: string
+  /** API calls per UTC time bucket, oldest first; empty buckets are omitted. */
+  callsOverTime: { bucket: string; count: number }[]
+  /** Operator actions per operator in the window, most active first. */
+  activityByOperator: {
+    userId: string
+    matricule: string | null
+    count: number
+  }[]
+}
+
 // API Functions
 export const dashboardApi = {
   /**
@@ -88,6 +106,14 @@ export const dashboardApi = {
    */
   getAggregatedTraffic: (): Promise<AggregatedTrafficView> =>
     apiClient.get('dashboard/traffic').json<AggregatedTrafficView>(),
+
+  /**
+   * Get chart-ready traffic for the default window of a granularity (ADMIN only)
+   */
+  getTrafficStats: (granularity: TrafficGranularity): Promise<TrafficStats> =>
+    apiClient
+      .get('dashboard/traffic/stats', { searchParams: { granularity } })
+      .json<TrafficStats>(),
 }
 
 export default dashboardApi

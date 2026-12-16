@@ -4,7 +4,7 @@
  * Admin Traffic Module
  *
  * Shows aggregated traffic statistics across all operator accounts.
- * Summary cards (totals) + detailed per-account table.
+ * Summary cards (totals), calls over time chart and detailed per-account table.
  *
  * Data: GET /api/dashboard/traffic → TrafficQueryPort.AggregatedTrafficView
  *
@@ -14,6 +14,7 @@
  */
 
 import { useAdminTraffic } from '@/hooks/use-dashboard'
+import { TrafficStatsChart } from './traffic-stats-chart'
 import { PageHeader } from '@/components/global'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -153,6 +154,8 @@ export function AdminTrafficModule() {
           loading={isLoading}
         />
       </div>
+
+      <TrafficStatsChart />
 
       {/* Per-Account Detail Table */}
       <div className="rounded-md border">

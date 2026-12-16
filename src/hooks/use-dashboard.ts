@@ -5,8 +5,8 @@
  * Provides caching, background updates, and optimistic updates.
  */
 
-import { useQuery } from '@tanstack/react-query'
-import { dashboardApi } from '@/lib/api/dashboard'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { dashboardApi, type TrafficGranularity } from '@/lib/api/dashboard'
 import { dashboardKeys } from '@/lib/query-keys'
 export type { AggregatedTrafficView, AccountTraffic } from '@/lib/api/dashboard'
 
@@ -55,6 +55,19 @@ export function useAdminTraffic() {
   return useQuery({
     queryKey: dashboardKeys.traffic(),
     queryFn: dashboardApi.getAggregatedTraffic,
+    staleTime: 60 * 1000,
+    refetchInterval: 2 * 60 * 1000,
+  })
+}
+
+/**
+ * Hook to fetch chart-ready traffic stats for one granularity (ADMIN only)
+ */
+export function useTrafficStats(granularity: TrafficGranularity) {
+  return useQuery({
+    queryKey: dashboardKeys.trafficStats(granularity),
+    queryFn: () => dashboardApi.getTrafficStats(granularity),
+    placeholderData: keepPreviousData,
     staleTime: 60 * 1000,
     refetchInterval: 2 * 60 * 1000,
   })
