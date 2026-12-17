@@ -31,22 +31,11 @@ import {
   FieldError,
 } from '@/components/ui/field'
 import { createFormConfig } from '@/lib/form-config'
-import { matriculePattern } from '@/lib/validations'
+import { loginSchema } from '@/lib/validations'
+import { LogoMark } from '@/components/brand/logo-mark'
 import { useAuthStore } from '@/stores/auth-store'
 import { LoginCredentials } from '@/types/auth.types'
 import { ROUTES } from '@/lib/routes'
-
-// Form schema using Zod
-const loginSchema = z.object({
-  matricule: z
-    .string()
-    .min(1, 'Matricule is required')
-    .regex(
-      matriculePattern,
-      'Matricule must be in format K48-B{n}-{seq} (e.g., K48-B1-1)'
-    ),
-  password: z.string().min(1, 'Password is required'),
-})
 
 type LoginFormData = z.infer<typeof loginSchema>
 
@@ -110,6 +99,13 @@ export function LoginModule() {
     <div className="space-y-6">
       {/* Header */}
       <div className="text-center">
+        <Link
+          href={ROUTES.HOME}
+          aria-label="48ID home"
+          className="focus-visible:ring-ring/50 mx-auto mb-4 inline-flex rounded-md outline-none focus-visible:ring-[3px]"
+        >
+          <LogoMark className="h-12 w-12" />
+        </Link>
         <h1 className="text-3xl font-bold text-gray-900">48ID Admin Portal</h1>
         <p className="mt-2 text-sm text-gray-600">
           Sign in to your administrator account
@@ -161,8 +157,8 @@ export function LoginModule() {
                     }
                   />
                   <FieldDescription>
-                    Enter your matricule in format K48-B{'{n}'}-{'{seq}'} (e.g.,
-                    K48-B1-1)
+                    Your K48 matricule, such as K48-B1-1, or the identifier 48ID
+                    gave your staff account
                   </FieldDescription>
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />

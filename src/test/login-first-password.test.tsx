@@ -33,9 +33,9 @@ import { LoginModule } from '@/components/modules/auth/login'
 
 const secret = ['Temp', 'Pass', '1'].join('')
 
-async function signIn() {
+async function signIn(matricule = 'K48-B1-1') {
   render(<LoginModule />)
-  await userEvent.type(screen.getByLabelText(/matricule/i), 'K48-B1-1')
+  await userEvent.type(screen.getByLabelText(/matricule/i), matricule)
   await userEvent.type(screen.getByLabelText(/^password/i), secret)
   await userEvent.click(screen.getByRole('button', { name: /sign in/i }))
 }
@@ -67,5 +67,16 @@ describe('LoginModule first login', () => {
     login.mockResolvedValue({ success: true, requiresPasswordChange: false })
     await signIn()
     await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'))
+  })
+
+  it('lets the first admin sign in with a staff identifier', async () => {
+    roles = ['ROLE_ADMIN']
+    login.mockResolvedValue({ success: true, requiresPasswordChange: false })
+    await signIn('ADMIN-001')
+    await waitFor(() =>
+      expect(login).toHaveBeenCalledWith(
+        expect.objectContaining({ matricule: 'ADMIN-001' })
+      )
+    )
   })
 })

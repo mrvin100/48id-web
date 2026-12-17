@@ -38,8 +38,18 @@ export const passwordPolicySchema = z
 /**
  * Authentication schemas
  */
+/**
+ * Sign-in accepts any identifier that 48ID knows: student matricules follow
+ * K48-B{n}-{seq}, but staff and the first admin (ADMIN-001) do not. The
+ * backend decides whether the account exists, so the form only checks that
+ * something was typed, within the backend's 50-character limit.
+ */
 export const loginSchema = z.object({
-  matricule: z.string().min(1, 'Matricule is required'),
+  matricule: z
+    .string()
+    .trim()
+    .min(1, 'Matricule is required')
+    .max(50, 'Matricule must not exceed 50 characters'),
   password: z.string().min(1, 'Password is required'),
 })
 
