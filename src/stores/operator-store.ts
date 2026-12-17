@@ -18,7 +18,7 @@
 import { create } from 'zustand'
 import { devtools, persist, createJSONStorage } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 /**
  * Operator member role types
@@ -120,27 +120,24 @@ export const useOperatorContext = create<OperatorContextState>()(
  * Hook: true once the Zustand persist middleware has finished rehydrating from sessionStorage.
  *
  * Uses `useOperatorContext.persist.onFinishHydration` — the correct Zustand v5 API.
- * Falls back to a simple `useEffect` mount guard so it works in all environments.
+ * Read through useSyncExternalStore, with "not yet" on the server.
  *
  * @example
  * const hydrated = useOperatorHydrated()
  * if (!hydrated) return <Skeleton />
  */
 export function useOperatorHydrated(): boolean {
-  // Start as false — sessionStorage hasn't been read yet on the server or initial render
-  const [hydrated, setHydrated] = useState(() =>
-    useOperatorContext.persist.hasHydrated()
+  // On the server sessionStorage does not exist, so Zustand skips the
+  // persist middleware and `persist` is undefined there: report "not yet".
+  return useSyncExternalStore(
+    subscribeToHydration,
+    () => useOperatorContext.persist?.hasHydrated() ?? false,
+    () => false
   )
+}
 
-  useEffect(() => {
-    if (hydrated) return
-    const unsub = useOperatorContext.persist.onFinishHydration(() => {
-      setHydrated(true)
-    })
-    return unsub
-  }, [hydrated])
-
-  return hydrated
+function subscribeToHydration(onChange: () => void): () => void {
+  return useOperatorContext.persist?.onFinishHydration(onChange) ?? (() => {})
 }
 
 /**
