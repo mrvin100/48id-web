@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
- * The BFF sign-in route accepts staff identifiers and leaves the account
- * check to 48ID.
+ * The BFF sign-in route accepts staff identifiers, leaves the account
+ * check to 48ID and passes 48ID's refusals on with their own status.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,11 +12,18 @@ const post = vi.fn()
 vi.mock('ky', () => ({
   default: { post: (...args: unknown[]) => post(...args) },
   TimeoutError: class TimeoutError extends Error {},
+  HTTPError: class HTTPError extends Error {
+    constructor(public response: Response) {
+      super(`Request failed with status code ${response.status}`)
+      this.name = 'HTTPError'
+    }
+  },
 }))
 vi.mock('next/headers', () => ({
   cookies: async () => ({ set: vi.fn(), get: vi.fn(), delete: vi.fn() }),
 }))
 
+import { HTTPError } from 'ky'
 import { POST } from '@/app/api/auth/login/route'
 
 function request(body: unknown) {
@@ -65,5 +72,47 @@ describe('POST /api/auth/login', () => {
     const res = await POST(request({ matricule: '', password: 'x' }))
     expect(res.status).toBe(400)
     expect(post).not.toHaveBeenCalled()
+  })
+
+  function refuse(status: number, body: object, headers: HeadersInit = {}) {
+    const response = new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/problem+json', ...headers },
+    })
+    const HttpError = HTTPError as unknown as new (r: Response) => Error
+    post.mockReturnValue({
+      json: async () => {
+        throw new HttpError(response)
+      },
+    })
+  }
+
+  it('answers a wrong password with 401 and the message from 48ID', async () => {
+    refuse(401, {
+      status: 401,
+      detail: 'Matricule or password is incorrect.',
+      code: 'INVALID_CREDENTIALS',
+    })
+    const res = await POST(request({ matricule: 'ADMIN-001', password: 'x' }))
+    expect(res.status).toBe(401)
+    expect(await res.json()).toEqual({
+      success: false,
+      message: 'Matricule or password is incorrect.',
+    })
+  })
+
+  it('keeps the rate limit status and its Retry-After header', async () => {
+    refuse(429, { status: 429 }, { 'retry-after': '30' })
+    const res = await POST(request({ matricule: 'K48-B1-1', password: 'x' }))
+    expect(res.status).toBe(429)
+    expect(res.headers.get('Retry-After')).toBe('30')
+    expect((await res.json()).message).toMatch(/too many login attempts/i)
+  })
+
+  it('reports a 48ID server failure as 502, not as a portal error', async () => {
+    refuse(500, { status: 500, detail: 'boom' })
+    const res = await POST(request({ matricule: 'K48-B1-1', password: 'x' }))
+    expect(res.status).toBe(502)
+    expect((await res.json()).message).not.toContain('boom')
   })
 })

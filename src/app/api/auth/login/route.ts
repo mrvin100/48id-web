@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import ky, { TimeoutError } from 'ky'
+import ky, { HTTPError, TimeoutError } from 'ky'
 import { LoginRequest, LoginResponse, User } from '@/types/auth.types'
 import { config } from '@/lib/env'
 import { ROUTES } from '@/lib/routes'
@@ -153,6 +153,12 @@ export async function POST(request: NextRequest) {
 
     return response
   } catch (error) {
+    // 48ID answered with an error: pass its status and message on, so a
+    // wrong password reads as a 401 and not as a server failure.
+    if (error instanceof HTTPError) {
+      return backendErrorResponse(error)
+    }
+
     console.error('Login error:', error)
 
     // Handle specific error types
@@ -183,18 +189,6 @@ export async function POST(request: NextRequest) {
           { status: 503 }
         )
       }
-
-      // Rate limiting or other HTTP errors
-      if (error.message.includes('429')) {
-        return NextResponse.json(
-          {
-            success: false,
-            message:
-              'Too many login attempts. Please wait before trying again.',
-          } as LoginResponse,
-          { status: 429 }
-        )
-      }
     }
 
     // Generic server error
@@ -206,4 +200,55 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     )
   }
+}
+
+const BACKEND_ERROR_FALLBACKS: Record<number, string> = {
+  401: 'Matricule or password is incorrect.',
+  429: 'Too many login attempts. Please wait before trying again.',
+}
+
+/**
+ * Maps an error answer from 48ID to the portal's login response. Client
+ * errors keep their status and 48ID's problem detail; server errors become
+ * a 502 so the portal never blames the reader for a backend failure.
+ */
+async function backendErrorResponse(error: HTTPError) {
+  const status = error.response.status
+  const body = (await error.response
+    .clone()
+    .json()
+    .catch(() => ({}))) as { detail?: unknown; message?: unknown }
+  const detail =
+    typeof body.detail === 'string'
+      ? body.detail
+      : typeof body.message === 'string'
+        ? body.message
+        : undefined
+
+  if (status >= 500) {
+    console.error('Login error: 48ID answered', status)
+    return NextResponse.json(
+      {
+        success: false,
+        message:
+          'Authentication service is temporarily unavailable. Please try again.',
+      } as LoginResponse,
+      { status: 502 }
+    )
+  }
+
+  const retryAfter = error.response.headers.get('retry-after')
+  return NextResponse.json(
+    {
+      success: false,
+      message:
+        detail ??
+        BACKEND_ERROR_FALLBACKS[status] ??
+        'Sign-in failed. Please try again.',
+    } as LoginResponse,
+    {
+      status,
+      headers: retryAfter ? { 'Retry-After': retryAfter } : undefined,
+    }
+  )
 }

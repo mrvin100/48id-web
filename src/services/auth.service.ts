@@ -76,6 +76,16 @@ export class AuthService {
         expiresAt: undefined, // Not provided by login endpoint
       }
     } catch (error) {
+      // The BFF answers a refused sign-in with an error status and 48ID's
+      // own message, such as a wrong password or a locked account. Show it.
+      if (error instanceof HTTPError) {
+        const body = (await error.response
+          .json()
+          .catch(() => ({}))) as Partial<LoginResponse>
+        if (typeof body.message === 'string' && body.message) {
+          return { success: false, message: body.message }
+        }
+      }
       console.error('Login error:', error)
       throw this.handleAuthError(error, 'Login failed')
     }
