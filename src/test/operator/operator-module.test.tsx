@@ -142,7 +142,7 @@ describe('TrafficTable', () => {
 
     render(<TrafficTable accountId="test-account-id" />, { wrapper })
     expect(screen.getByText('API Key Calls')).toBeInTheDocument()
-    expect(screen.getByText('Member Actions')).toBeInTheDocument()
+    expect(screen.getByText('Team Changes')).toBeInTheDocument()
   })
 
   it('renders traffic data', () => {
@@ -162,7 +162,8 @@ describe('TrafficTable', () => {
             userId: 'u1',
             matricule: 'K48-B1-3',
             action: 'OPERATOR_ACTION',
-            endpoint: '/operator/users',
+            endpoint: '/api/v1/operator/api-keys/rotate',
+            method: 'PUT',
             timestamp: '2024-01-01T10:01:00Z',
           },
         ]),
@@ -176,6 +177,7 @@ describe('TrafficTable', () => {
     expect(screen.getByText('1.2.3.4')).toBeInTheDocument()
     expect(screen.getByText('K48-B1-3')).toBeInTheDocument()
     expect(screen.getByText('GET')).toBeInTheDocument()
+    expect(screen.getByText('Rotated the API key')).toBeInTheDocument()
   })
 
   it('pages through traffic and shows the page count', () => {
@@ -207,7 +209,7 @@ describe('TrafficTable', () => {
 
     render(<TrafficTable accountId="test-account-id" />, { wrapper })
     expect(screen.getByText('No API key calls yet')).toBeInTheDocument()
-    expect(screen.getByText('No member actions yet')).toBeInTheDocument()
+    expect(screen.getByText('No team changes yet')).toBeInTheDocument()
   })
 })
 
@@ -364,7 +366,8 @@ describe('OperatorDashboardModule', () => {
     } as unknown as ReturnType<typeof operatorHooks.useOperatorTraffic>)
 
     render(<OperatorDashboardModule accountId="test-account-id" />, { wrapper })
-    expect(screen.getByText('Total Users')).toBeInTheDocument()
+    expect(screen.getByText('Users of Your App')).toBeInTheDocument()
+    expect(screen.getByText('Team Changes')).toBeInTheDocument()
     expect(screen.getByText('42')).toBeInTheDocument()
     // Counts come from the page totals, not from the rows of the first page.
     expect(screen.getByText('137')).toBeInTheDocument()

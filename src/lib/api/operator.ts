@@ -75,6 +75,8 @@ export interface MemberAction {
   matricule: string
   action: string
   endpoint: string
+  /** HTTP method of the change; absent on entries written before 48ID sent it. */
+  method?: string | null
   timestamp: string
 }
 

@@ -15,6 +15,7 @@ import { PageHeader } from '@/components/global'
 import { useAuditLog } from '@/hooks/use-audit'
 import { AuditEventBadge } from './audit-event-badge'
 import { AuditStatusBadge } from './audit-status-badge'
+import { describeOperatorChange } from '@/lib/operator-actions'
 import {
   AUDIT_EVENT_TYPES,
   AUDIT_OUTCOMES,
@@ -57,6 +58,18 @@ import {
 import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 20
+
+/** What an operator changed, in words, or the method and route when unknown. */
+function operatorChangeText(details?: Record<string, unknown> | null) {
+  const method =
+    typeof details?.httpMethod === 'string' ? details.httpMethod : null
+  const endpoint =
+    typeof details?.endpoint === 'string' ? details.endpoint : null
+  return (
+    describeOperatorChange(method, endpoint) ??
+    [method, endpoint].filter(Boolean).join(' ')
+  )
+}
 
 export function AuditLogModule() {
   const [eventType, setEventType] = useState<string>('all')
@@ -293,7 +306,14 @@ export function AuditLogModule() {
               filteredEvents.map(event => (
                 <TableRow key={event.id}>
                   <TableCell>
-                    <AuditEventBadge eventType={event.eventType} />
+                    <div className="flex flex-col items-start gap-1">
+                      <AuditEventBadge eventType={event.eventType} />
+                      {event.eventType === 'OPERATOR_ACTION' && (
+                        <span className="text-muted-foreground text-xs">
+                          {operatorChangeText(event.details)}
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <AuditStatusBadge status={event.status} />

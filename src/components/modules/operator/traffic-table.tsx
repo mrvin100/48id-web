@@ -3,7 +3,7 @@
 /**
  * Operator Traffic Table
  *
- * Displays API key calls and member actions for the operator's account.
+ * Displays API key calls and the changes members made to the operator's account.
  * Both lists are paged together by the backend (same page and size).
  * WEB-S4-FE-08
  */
@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/table'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
+import { describeOperatorChange } from '@/lib/operator-actions'
 import {
   Empty,
   EmptyHeader,
@@ -60,12 +61,18 @@ export function TrafficTable({ accountId }: { accountId: string }) {
     <div className="space-y-8">
       <PageHeader
         title="Traffic"
-        description="Granular per-request detail scoped to your account"
+        description="Calls your application made with its API key, and changes your team made to this account"
       />
 
       {/* API Key Calls */}
       <section className="space-y-3">
-        <h2 className="text-base font-semibold">API Key Calls</h2>
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold">API Key Calls</h2>
+          <p className="text-muted-foreground text-sm">
+            Each call your application made to 48ID with this account&apos;s API
+            key.
+          </p>
+        </div>
         <div className="rounded-md border">
           <Table>
             <TableHeader>
@@ -130,15 +137,21 @@ export function TrafficTable({ accountId }: { accountId: string }) {
         </div>
       </section>
 
-      {/* Member Actions */}
+      {/* Team changes */}
       <section className="space-y-3">
-        <h2 className="text-base font-semibold">Member Actions</h2>
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold">Team Changes</h2>
+          <p className="text-muted-foreground text-sm">
+            Changes members made to this account, such as the API key or the
+            team. Page visits are not listed.
+          </p>
+        </div>
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Matricule</TableHead>
-                <TableHead>Action</TableHead>
+                <TableHead>Change</TableHead>
                 <TableHead>Endpoint</TableHead>
                 <TableHead>Timestamp</TableHead>
               </TableRow>
@@ -162,9 +175,9 @@ export function TrafficTable({ accountId }: { accountId: string }) {
                         <EmptyMedia variant="icon">
                           <Activity className="h-6 w-6" />
                         </EmptyMedia>
-                        <EmptyTitle>No member actions yet</EmptyTitle>
+                        <EmptyTitle>No team changes yet</EmptyTitle>
                         <EmptyDescription>
-                          Member activity will appear here once operators act.
+                          Changes to the API key or the team will appear here.
                         </EmptyDescription>
                       </EmptyHeader>
                     </Empty>
@@ -177,7 +190,10 @@ export function TrafficTable({ accountId }: { accountId: string }) {
                       {action.matricule}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary">{action.action}</Badge>
+                      {describeOperatorChange(
+                        action.method,
+                        action.endpoint
+                      ) ?? <Badge variant="secondary">{action.action}</Badge>}
                     </TableCell>
                     <TableCell className="font-mono text-sm">
                       {action.endpoint}
