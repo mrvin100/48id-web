@@ -23,15 +23,18 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Environment Variables
 
-| Variable              | Required | Default                 | Description                                                                 |
-| --------------------- | -------- | ----------------------- | --------------------------------------------------------------------------- |
-| `BACKEND_URL`         | ✅       | `http://localhost:8080` | Spring Boot backend base URL                                                |
-| `BACKEND_API_PATH`    | ✅       | `/api/v1`               | Backend API path prefix                                                     |
-| `JWT_SECRET`          | ✅       | —                       | Secret used to sign BFF-issued JWTs (not used for backend JWT verification) |
-| `JWT_COOKIE_NAME`     | ✅       | `auth-token`            | Name of the HttpOnly access token cookie                                    |
-| `REFRESH_COOKIE_NAME` | ✅       | `refresh-token`         | Name of the HttpOnly refresh token cookie                                   |
+| Variable              | Required | Default                                | Description                                                     |
+| --------------------- | -------- | -------------------------------------- | --------------------------------------------------------------- |
+| `BACKEND_URL`         | ✅       | `http://localhost:8080`                | 48ID backend base URL, without a trailing slash                 |
+| `API_VERSION`         |          | `v1`                                   | Backend API version (`/api/v1`)                                 |
+| `JWT_ISSUER`          |          | value of `BACKEND_URL`                 | Expected `iss` of access tokens; must match the backend's value |
+| `JWKS_URL`            |          | `${BACKEND_URL}/.well-known/jwks.json` | Where the backend publishes its public signing keys             |
+| `JWT_COOKIE_NAME`     |          | `auth-token`                           | Name of the HttpOnly access token cookie                        |
+| `REFRESH_COOKIE_NAME` |          | `refresh-token`                        | Name of the HttpOnly refresh token cookie                       |
 
-> **Note**: The BFF does NOT verify backend-issued JWTs (different signing key). It decodes them without verification using `decodeJwt` from `jose` to read role claims. This is safe because the cookie is HttpOnly and set server-side.
+All variables are listed with comments in `.env.example`.
+
+> **Token checks**: 48ID signs access tokens with RS256. The middleware verifies the signature with the backend's public keys (JWKS) and checks the issuer before it lets a request reach a protected page or BFF route, so the portal holds no signing secret. Server components still use `decodeJwt` to read the role for rendering, after the middleware has verified the token.
 
 ---
 
@@ -57,8 +60,9 @@ pnpm cy:run       # Cypress headless
 2. BFF calls backend `POST /api/v1/auth/login`
 3. Backend returns `access_token` + `refresh_token`
 4. BFF sets both as HttpOnly cookies and stores user data in auth store
-5. Server components read the cookie to get the role via `getServerUserRole()` (JWT decode, no verification)
-6. Client components read user from `useAuthStore()`
+5. The middleware verifies the access token against the backend's JWKS on every protected request
+6. Server components read the cookie to get the role via `getServerUserRole()` (decode only, after the middleware check)
+7. Client components read user from `useAuthStore()`
 
 ### Operator Mode
 
@@ -73,9 +77,10 @@ When a student creates or enters an operator account:
 
 ## Troubleshooting
 
-| Issue                                    | Fix                                                                                                                          |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 403 on operator endpoints                | Call `/api/auth/refresh` first — student JWT may not have `ROLE_OPERATOR` yet                                                |
-| Student sees operator tabs on login      | `logout()` now clears sessionStorage — if persisting, clear manually in DevTools → Application → Session Storage             |
-| "No recognized role" in server logs      | Backend JWT encodes roles as `"STUDENT,ROLE_OPERATOR"` (comma-separated single string) — already handled by `server-role.ts` |
-| Build fails with `.next/dev` type errors | Run `rm -rf .next` then `pnpm build`                                                                                         |
+| Issue                                    | Fix                                                                                                                                     |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 403 on operator endpoints                | Call `/api/auth/refresh` first — student JWT may not have `ROLE_OPERATOR` yet                                                           |
+| Student sees operator tabs on login      | `logout()` now clears sessionStorage — if persisting, clear manually in DevTools → Application → Session Storage                        |
+| Every BFF call returns 401               | Check that `JWT_ISSUER` matches the backend's `JWT_ISSUER` and that `${BACKEND_URL}/.well-known/jwks.json` is reachable from the portal |
+| "No recognized role" in server logs      | Backend JWT encodes roles as `"STUDENT,ROLE_OPERATOR"` (comma-separated single string) — already handled by `server-role.ts`            |
+| Build fails with `.next/dev` type errors | Run `rm -rf .next` then `pnpm build`                                                                                                    |
