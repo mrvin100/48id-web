@@ -59,6 +59,12 @@ export const navigationConfig: NavigationItem[] = [
     icon: Activity,
     roles: [UserRole.ADMIN],
   },
+  {
+    title: 'API Keys',
+    href: ROUTES.API_KEYS,
+    icon: Key,
+    roles: [UserRole.ADMIN],
+  },
   // ── OPERATOR ───────────────────────────────────────────────────────────
   {
     title: 'Dashboard',
