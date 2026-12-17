@@ -17,8 +17,11 @@ export const BACKEND_API_URL = `${BACKEND_URL}${API_BASE_PATH}`
 export const JWT_COOKIE_NAME = process.env.JWT_COOKIE_NAME || 'auth-token'
 export const REFRESH_COOKIE_NAME =
   process.env.REFRESH_COOKIE_NAME || 'refresh-token'
-export const JWT_SECRET =
-  process.env.JWT_SECRET || 'your-secret-key-change-in-production'
+// 48ID signs access tokens with RS256. The portal checks them against the
+// backend's public keys and its issuer, so it holds no signing secret.
+export const JWT_ISSUER = process.env.JWT_ISSUER || BACKEND_URL
+export const JWKS_URL =
+  process.env.JWKS_URL || `${BACKEND_URL}/.well-known/jwks.json`
 
 // Session Configuration
 export const SESSION_TIMEOUT = parseInt(
@@ -34,8 +37,6 @@ export const APP_VERSION = process.env.APP_VERSION || '1.0.0'
 export const NODE_ENV = process.env.NODE_ENV || 'development'
 
 // Security Configuration
-export const CSRF_SECRET =
-  process.env.CSRF_SECRET || 'csrf-secret-change-in-production'
 export const SECURE_COOKIES = process.env.NODE_ENV === 'production'
 
 // API Timeouts (in milliseconds)
@@ -65,25 +66,6 @@ if (!BACKEND_URL) {
   )
 }
 
-// Only validate secrets in actual production runtime, not during build
-if (
-  NODE_ENV === 'production' &&
-  typeof window === 'undefined' && // Server-side
-  process.env.VERCEL !== '1' && // Not Vercel build
-  JWT_SECRET === 'your-secret-key-change-in-production'
-) {
-  console.warn('JWT_SECRET should be set in production environment')
-}
-
-if (
-  NODE_ENV === 'production' &&
-  typeof window === 'undefined' && // Server-side
-  process.env.VERCEL !== '1' && // Not Vercel build
-  CSRF_SECRET === 'csrf-secret-change-in-production'
-) {
-  console.warn('CSRF_SECRET should be set in production environment')
-}
-
 // Export configuration object for easy importing
 export const config = {
   backend: {
@@ -97,7 +79,8 @@ export const config = {
   auth: {
     jwtCookieName: JWT_COOKIE_NAME,
     refreshCookieName: REFRESH_COOKIE_NAME,
-    jwtSecret: JWT_SECRET,
+    jwtIssuer: JWT_ISSUER,
+    jwksUrl: JWKS_URL,
     sessionTimeout: SESSION_TIMEOUT,
     sessionWarningTime: SESSION_WARNING_TIME,
   },
@@ -108,7 +91,6 @@ export const config = {
     enableDebug: ENABLE_DEBUG,
   },
   security: {
-    csrfSecret: CSRF_SECRET,
     secureCookies: SECURE_COOKIES,
   },
   features: {

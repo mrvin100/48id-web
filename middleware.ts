@@ -11,13 +11,16 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { jwtVerify } from 'jose'
 import { config as envConfig } from '@/lib/env'
 import { ROUTES } from '@/lib/routes'
-import { hasAdminRole, hasOperatorRole } from '@/lib/role-utils'
+import { hasAdminRole, hasOperatorRole, hasStudentRole } from '@/lib/role-utils'
+import { createRemoteSessionVerifier } from '@/lib/auth/session-token'
 
-// JWT Secret for token verification
-const JWT_SECRET = new TextEncoder().encode(envConfig.auth.jwtSecret)
+// 48ID signs access tokens with RS256; verify them with its public keys.
+const verifyToken = createRemoteSessionVerifier(
+  envConfig.auth.jwksUrl,
+  envConfig.auth.jwtIssuer
+)
 
 // Route configuration
 const PUBLIC_ROUTES = [
@@ -63,34 +66,6 @@ const SHARED_ROUTES = [ROUTES.AUDIT]
 
 // Student-only page routes
 const STUDENT_ROUTES = [ROUTES.STUDENT.PROFILE, ROUTES.STUDENT.OPERATORS]
-
-interface TokenPayload {
-  sub: string
-  matricule: string
-  role: 'ADMIN' | 'OPERATOR' | 'STUDENT'
-  iat: number
-  exp: number
-  iss: string
-}
-
-async function verifyToken(token: string): Promise<TokenPayload | null> {
-  try {
-    const { payload } = await jwtVerify(token, JWT_SECRET)
-    if (
-      typeof payload.sub === 'string' &&
-      typeof payload.matricule === 'string' &&
-      typeof payload.role === 'string' &&
-      typeof payload.iat === 'number' &&
-      typeof payload.exp === 'number'
-    ) {
-      return payload as unknown as TokenPayload
-    }
-    return null
-  } catch (error) {
-    console.warn('Token verification failed:', error)
-    return null
-  }
-}
 
 function isProtectedRoute(pathname: string): boolean {
   return PROTECTED_ROUTES.some(route => pathname.startsWith(route))
@@ -251,7 +226,7 @@ export async function middleware(request: NextRequest) {
     }
 
     // Role-based access control for student-only routes
-    if (isStudentRoute(pathname) && payload.role !== 'STUDENT') {
+    if (isStudentRoute(pathname) && !hasStudentRole(payload.role)) {
       return NextResponse.redirect(new URL(ROUTES.ACCESS_DENIED, request.url))
     }
 
