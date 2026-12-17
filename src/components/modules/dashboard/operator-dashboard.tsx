@@ -27,7 +27,9 @@ export function OperatorDashboardModule({ accountId }: { accountId: string }) {
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Users of Your App
+            </CardTitle>
             <Users className="text-muted-foreground h-4 w-4" />
           </CardHeader>
           <CardContent>
@@ -38,11 +40,14 @@ export function OperatorDashboardModule({ accountId }: { accountId: string }) {
                 {usersData?.totalElements ?? 0}
               </div>
             )}
+            <p className="text-muted-foreground mt-1 text-xs">
+              People your application looked up in 48ID with its API key
+            </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">API Calls</CardTitle>
+            <CardTitle className="text-sm font-medium">API Key Calls</CardTitle>
             <Key className="text-muted-foreground h-4 w-4" />
           </CardHeader>
           <CardContent>
@@ -53,13 +58,14 @@ export function OperatorDashboardModule({ accountId }: { accountId: string }) {
                 {trafficData?.apiKeyCalls?.totalElements ?? 0}
               </div>
             )}
+            <p className="text-muted-foreground mt-1 text-xs">
+              Calls your application made to 48ID with this account&apos;s key
+            </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Member Actions
-            </CardTitle>
+            <CardTitle className="text-sm font-medium">Team Changes</CardTitle>
             <Activity className="text-muted-foreground h-4 w-4" />
           </CardHeader>
           <CardContent>
@@ -70,6 +76,9 @@ export function OperatorDashboardModule({ accountId }: { accountId: string }) {
                 {trafficData?.memberActions?.totalElements ?? 0}
               </div>
             )}
+            <p className="text-muted-foreground mt-1 text-xs">
+              Changes members made to the API key or the team
+            </p>
           </CardContent>
         </Card>
       </div>

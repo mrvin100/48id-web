@@ -10,7 +10,7 @@
  *
  * Columns per account:
  *   Account Name · Total API Calls · Last 24h Calls · Last Called At ·
- *   Total Member Actions · Last 24h Actions · Last Action At
+ *   Total Team Changes · Last 24h Changes · Last Change At
  */
 
 import { useAdminTraffic } from '@/hooks/use-dashboard'
@@ -140,9 +140,9 @@ export function AdminTrafficModule() {
           loading={isLoading}
         />
         <SummaryCard
-          title="Member Actions"
+          title="Team Changes"
           value={isLoading ? '…' : totalMemberActions}
-          sub="Total operator member actions"
+          sub="Changes operators made to their accounts"
           icon={Users}
           loading={isLoading}
         />
@@ -166,7 +166,7 @@ export function AdminTrafficModule() {
               <TableHead className="text-right">Total API Calls</TableHead>
               <TableHead className="text-right">Last 24h</TableHead>
               <TableHead>Last API Call</TableHead>
-              <TableHead className="text-right">Member Actions</TableHead>
+              <TableHead className="text-right">Team Changes</TableHead>
               <TableHead className="text-right">Actions (24h)</TableHead>
               <TableHead>Last Action</TableHead>
             </TableRow>
