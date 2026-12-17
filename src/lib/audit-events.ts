@@ -23,6 +23,7 @@ export const AUDIT_EVENT_TYPES = [
   { value: 'ADMIN_USER_UPDATED', label: 'User Updated by Admin' },
   { value: 'ROLE_CHANGED', label: 'Role Changed' },
   { value: 'CSV_IMPORT', label: 'CSV Import' },
+  { value: 'USER_CREATED', label: 'User Created' },
   { value: 'API_KEY_CREATED', label: 'API Key Created' },
   { value: 'API_KEY_ROTATED', label: 'API Key Rotated' },
   { value: 'API_KEY_REVOKED', label: 'API Key Revoked' },

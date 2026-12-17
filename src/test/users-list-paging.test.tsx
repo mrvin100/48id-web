@@ -19,6 +19,9 @@ vi.mock('@/components/modules/users/user-detail-sheet', () => ({
 vi.mock('@/components/modules/users/user-action-menu', () => ({
   UserActionMenu: () => null,
 }))
+vi.mock('@/components/modules/users/add-user-dialog', () => ({
+  AddUserDialog: () => null,
+}))
 
 import { UsersModule } from '@/components/modules/users/users'
 
