@@ -4,7 +4,7 @@ import ky, { TimeoutError } from 'ky'
 import { LoginRequest, LoginResponse, User } from '@/types/auth.types'
 import { config } from '@/lib/env'
 import { ROUTES } from '@/lib/routes'
-import { validateMatricule } from '@/lib/validations'
+import { loginSchema } from '@/lib/validations'
 export async function POST(request: NextRequest) {
   try {
     // Parse request body
@@ -21,32 +21,26 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Validate required fields
-    if (!body.matricule || !body.password) {
+    // Same rules as the sign-in form: 48ID decides whether the account
+    // exists, so staff identifiers such as ADMIN-001 are accepted.
+    const parsed = loginSchema.safeParse(body)
+    if (!parsed.success) {
       return NextResponse.json(
         {
           success: false,
-          message: 'Matricule and password are required',
+          message: parsed.error.issues[0]?.message ?? 'Invalid credentials',
         } as LoginResponse,
         { status: 400 }
       )
     }
-
-    // Validate matricule format
-    const matriculeError = validateMatricule(body.matricule)
-    if (matriculeError) {
-      return NextResponse.json(
-        { success: false, message: matriculeError } as LoginResponse,
-        { status: 400 }
-      )
-    }
+    const credentials = parsed.data
 
     // Call backend authentication API
     const backendResponse = await ky
       .post(`${config.backend.apiUrl}/auth/login`, {
         json: {
-          matricule: body.matricule,
-          password: body.password,
+          matricule: credentials.matricule,
+          password: credentials.password,
         },
         timeout: config.backend.timeout,
         retry: 0, // No retries for login — avoids duplicate auth attempts and compounding timeouts

@@ -31,22 +31,10 @@ import {
   FieldError,
 } from '@/components/ui/field'
 import { createFormConfig } from '@/lib/form-config'
-import { matriculePattern } from '@/lib/validations'
+import { loginSchema } from '@/lib/validations'
 import { useAuthStore } from '@/stores/auth-store'
 import { LoginCredentials } from '@/types/auth.types'
 import { ROUTES } from '@/lib/routes'
-
-// Form schema using Zod
-const loginSchema = z.object({
-  matricule: z
-    .string()
-    .min(1, 'Matricule is required')
-    .regex(
-      matriculePattern,
-      'Matricule must be in format K48-B{n}-{seq} (e.g., K48-B1-1)'
-    ),
-  password: z.string().min(1, 'Password is required'),
-})
 
 type LoginFormData = z.infer<typeof loginSchema>
 
@@ -161,8 +149,8 @@ export function LoginModule() {
                     }
                   />
                   <FieldDescription>
-                    Enter your matricule in format K48-B{'{n}'}-{'{seq}'} (e.g.,
-                    K48-B1-1)
+                    Your K48 matricule, such as K48-B1-1, or the identifier 48ID
+                    gave your staff account
                   </FieldDescription>
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
