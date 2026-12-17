@@ -18,6 +18,7 @@
 
 'use client'
 
+import { LogoMark } from '@/components/brand/logo-mark'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { User, LogOut, Building2, ArrowLeft } from 'lucide-react'
@@ -90,9 +91,7 @@ export function AppSidebar() {
       {/* ── Header ── */}
       <SidebarHeader>
         <div className="flex items-center gap-2 px-4 py-2">
-          <div className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-lg">
-            <span className="text-sm font-bold">48</span>
-          </div>
+          <LogoMark className="h-8 w-8" />
           <div className="grid flex-1 text-left text-sm leading-tight">
             <span className="truncate font-semibold">48ID Portal</span>
             <span className="text-muted-foreground truncate text-xs capitalize">
