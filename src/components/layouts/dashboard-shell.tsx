@@ -1,6 +1,6 @@
 'use client'
 
-import { ReactNode } from 'react'
+import { ReactNode, useSyncExternalStore } from 'react'
 import { useTheme } from 'next-themes'
 import { Sun, Moon, Monitor } from 'lucide-react'
 import {
@@ -17,8 +17,24 @@ interface DashboardShellProps {
   portalTitle?: string
 }
 
-function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
+const subscribeNoop = () => () => {}
+
+/**
+ * True once the component runs in the browser. The theme is only known there
+ * (next-themes reads it from localStorage), so the server and the first client
+ * render both use the neutral system icon, and React hydrates without mismatch.
+ */
+function useIsClient() {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  )
+}
+
+export function ThemeToggle() {
+  const { theme: storedTheme, setTheme } = useTheme()
+  const theme = useIsClient() ? storedTheme : undefined
 
   const nextTheme =
     theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light'

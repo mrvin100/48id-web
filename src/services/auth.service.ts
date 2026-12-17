@@ -112,7 +112,11 @@ export class AuthService {
   }
 
   /**
-   * Refresh authentication token
+   * Refresh the session tokens, then load the profile of the signed-in user.
+   *
+   * The refresh route only rotates the HttpOnly cookies and answers
+   * { success, message }; the profile comes from /api/me, which reads the
+   * fresh token, so roles gained since sign-in (such as OPERATOR) show up.
    */
   async refreshToken(): Promise<User | null> {
     try {
@@ -120,14 +124,25 @@ export class AuthService {
         .post('auth/refresh')
         .json<RefreshTokenResponse>()
 
-      if (!response.success || !response.user) {
+      if (!response.success) {
         throw new Error(response.message || 'Token refresh failed')
       }
 
-      return response.user
+      return await this.fetchProfile()
     } catch (error) {
-      console.error('Token refresh error:', error)
       throw this.handleAuthError(error, 'Token refresh failed')
+    }
+  }
+
+  /** Profile of the signed-in user, from GET /api/me. */
+  private async fetchProfile(): Promise<User> {
+    const profile = await this.httpClient.get('me').json<User>()
+    const [firstName = '', ...rest] = (profile.name ?? '').trim().split(/\s+/)
+    return {
+      ...profile,
+      roles: profile.roles ?? [],
+      firstName,
+      lastName: rest.join(' '),
     }
   }
 
@@ -139,9 +154,8 @@ export class AuthService {
       // Use refresh token endpoint to get current user
       // This also validates the current session
       return await this.refreshToken()
-    } catch (error) {
-      console.error('Get current user error:', error)
-      // Return null instead of throwing to indicate no authenticated user
+    } catch {
+      // No session, or it could not be renewed: report no authenticated user.
       return null
     }
   }
