@@ -25,8 +25,9 @@ export async function POST(_request: NextRequest) {
       // Notify backend about logout to invalidate refresh token
       if (refreshToken) {
         await ky.post(`${config.backend.apiUrl}/auth/logout`, {
+          // 48ID's LogoutRequest reads the snake_case field.
           json: {
-            refreshToken: refreshToken,
+            refresh_token: refreshToken,
           },
           headers: {
             Authorization: `Bearer ${token}`,

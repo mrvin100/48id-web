@@ -30,6 +30,23 @@ async function attemptRefresh(): Promise<boolean> {
   return refreshPromise
 }
 
+const PUBLIC_AUTH_PATHS = [
+  '/login',
+  '/forgot-password',
+  '/reset-password',
+  '/activate-account',
+  '/accept-operator-invite',
+  '/operator-invite',
+  '/access-denied',
+]
+
+/** True for pages that are used without a session. */
+export function isPublicAuthPath(pathname: string): boolean {
+  return PUBLIC_AUTH_PATHS.some(
+    path => pathname === path || pathname.startsWith(`${path}/`)
+  )
+}
+
 // Create the main API client
 export const apiClient = ky.create({
   prefixUrl: config.frontend.apiBase, // '/api'
@@ -49,6 +66,13 @@ export const apiClient = ky.create({
 
         // Avoid refresh loop: if this request IS the refresh call, don't re-attempt
         if (request.url.includes('/api/auth/refresh')) {
+          return response
+        }
+
+        // On the sign-in and account pages there is no session to recover:
+        // a late request from the previous page must not trigger a refresh
+        // or a redirect to /login?redirect=/login.
+        if (isPublicAuthPath(window.location.pathname)) {
           return response
         }
 

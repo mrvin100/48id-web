@@ -31,6 +31,8 @@ export async function GET(request: NextRequest) {
     { headers: { Authorization: `Bearer ${jwtToken}` } }
   )
   if (!response.ok) return backendError(response)
+  // 48ID answers 204 with no body while the account has no key yet.
+  if (response.status === 204) return NextResponse.json(null)
   return NextResponse.json(await response.json())
 }
 

@@ -23,6 +23,8 @@ import {
   AuthResponse,
 } from '@/types/auth.types'
 import { config } from '@/lib/env'
+import { queryClient } from '@/lib/query-client'
+import { useOperatorContext } from '@/stores/operator-store'
 import { authService } from '@/services/auth.service'
 
 /**
@@ -125,13 +127,20 @@ export const useAuthStore = create<AuthStoreState>()(
             // Continue with local logout regardless of service error
           }
 
-          // Clear operator context from sessionStorage so the next login
-          // always starts in student view, not in a stale operator mode.
+          // Clear operator context so the next login always starts in
+          // student view, not in a stale operator mode. Clearing the store
+          // also clears what it persisted in sessionStorage.
+          useOperatorContext.getState().clearOperator()
           try {
             sessionStorage.removeItem('48id-operator-context')
           } catch {
             // sessionStorage not available (SSR guard)
           }
+
+          // Drop cached queries of the signed-out user, so none of them is
+          // refetched without a session and none leaks to the next user.
+          queryClient.cancelQueries()
+          queryClient.clear()
 
           set(state => {
             state.user = null
