@@ -118,6 +118,35 @@ export interface ApiKeyCreatedResponse extends ApiKeyMetadata {
   key: string
 }
 
+export interface SignInApp {
+  id: string
+  name: string
+  clientId: string
+  redirectUris: string[]
+  postLogoutRedirectUris: string[]
+  enabled: boolean
+  createdAt: string
+  updatedAt: string
+  secretRotatedAt?: string | null
+}
+
+export interface SignInAppInput {
+  name: string
+  redirectUris: string[]
+  postLogoutRedirectUris: string[]
+}
+
+export interface SignInAppCreatedResponse {
+  app: SignInApp
+  clientSecret: string
+}
+
+export interface SignInAppSecretResponse {
+  clientId: string
+  clientSecret: string
+  rotatedAt: string
+}
+
 // ── API Functions ──────────────────────────────────────────────────────────
 
 export const operatorApi = {
@@ -248,6 +277,62 @@ export const operatorApi = {
   deleteApiKey: (accountId: string): Promise<void> =>
     apiClient
       .delete('operator/api-keys', { searchParams: { accountId } })
+      .then(() => undefined),
+
+  // Sign-in apps (OpenID Connect clients of the account)
+  getSignInApps: (accountId: string): Promise<SignInApp[]> =>
+    apiClient
+      .get('operator/sign-in-apps', { searchParams: { accountId } })
+      .json<SignInApp[]>(),
+
+  createSignInApp: (
+    accountId: string,
+    body: SignInAppInput
+  ): Promise<SignInAppCreatedResponse> =>
+    apiClient
+      .post('operator/sign-in-apps', {
+        json: body,
+        searchParams: { accountId },
+      })
+      .json<SignInAppCreatedResponse>(),
+
+  updateSignInApp: (
+    accountId: string,
+    appId: string,
+    body: SignInAppInput
+  ): Promise<SignInApp> =>
+    apiClient
+      .put(`operator/sign-in-apps/${appId}`, {
+        json: body,
+        searchParams: { accountId },
+      })
+      .json<SignInApp>(),
+
+  rotateSignInAppSecret: (
+    accountId: string,
+    appId: string
+  ): Promise<SignInAppSecretResponse> =>
+    apiClient
+      .post(`operator/sign-in-apps/${appId}/rotate-secret`, {
+        searchParams: { accountId },
+      })
+      .json<SignInAppSecretResponse>(),
+
+  setSignInAppEnabled: (
+    accountId: string,
+    appId: string,
+    enabled: boolean
+  ): Promise<SignInApp> =>
+    apiClient
+      .put(`operator/sign-in-apps/${appId}/enabled`, {
+        json: { enabled },
+        searchParams: { accountId },
+      })
+      .json<SignInApp>(),
+
+  deleteSignInApp: (accountId: string, appId: string): Promise<void> =>
+    apiClient
+      .delete(`operator/sign-in-apps/${appId}`, { searchParams: { accountId } })
       .then(() => undefined),
 }
 

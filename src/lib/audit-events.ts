@@ -34,6 +34,15 @@ export const AUDIT_EVENT_TYPES = [
   { value: 'OPERATOR_MEMBER_INVITED', label: 'Operator Member Invited' },
   { value: 'OPERATOR_INVITE_ACCEPTED', label: 'Operator Invite Accepted' },
   { value: 'OPERATOR_MEMBER_REMOVED', label: 'Operator Member Removed' },
+  { value: 'OPERATOR_SIGN_IN_APP_CREATED', label: 'Sign-in App Created' },
+  { value: 'OPERATOR_SIGN_IN_APP_UPDATED', label: 'Sign-in App Updated' },
+  {
+    value: 'OPERATOR_SIGN_IN_APP_SECRET_ROTATED',
+    label: 'Sign-in App Secret Rotated',
+  },
+  { value: 'OPERATOR_SIGN_IN_APP_ENABLED', label: 'Sign-in App Enabled' },
+  { value: 'OPERATOR_SIGN_IN_APP_DISABLED', label: 'Sign-in App Disabled' },
+  { value: 'OPERATOR_SIGN_IN_APP_DELETED', label: 'Sign-in App Deleted' },
 ] as const
 
 /** Event types an operator sees: actions of the account's own members. */

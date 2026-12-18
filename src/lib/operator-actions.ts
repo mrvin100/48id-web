@@ -24,6 +24,31 @@ const CHANGES: { method: string; pattern: RegExp; label: string }[] = [
   },
   {
     method: 'POST',
+    pattern: /\/operator\/sign-in-apps$/,
+    label: 'Added a sign-in app',
+  },
+  {
+    method: 'PUT',
+    pattern: /\/operator\/sign-in-apps\/[^/]+$/,
+    label: 'Edited a sign-in app',
+  },
+  {
+    method: 'POST',
+    pattern: /\/operator\/sign-in-apps\/[^/]+\/rotate-secret$/,
+    label: 'Rotated a sign-in app secret',
+  },
+  {
+    method: 'PUT',
+    pattern: /\/operator\/sign-in-apps\/[^/]+\/enabled$/,
+    label: 'Turned a sign-in app on or off',
+  },
+  {
+    method: 'DELETE',
+    pattern: /\/operator\/sign-in-apps\/[^/]+$/,
+    label: 'Deleted a sign-in app',
+  },
+  {
+    method: 'POST',
     pattern: /\/operator\/accounts$/,
     label: 'Created an operator account',
   },

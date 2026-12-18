@@ -8,7 +8,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { operatorApi } from '@/lib/api/operator'
+import { operatorApi, type SignInAppInput } from '@/lib/api/operator'
 import { operatorKeys } from '@/lib/query-keys'
 
 export function useOperatorAccounts() {
@@ -154,4 +154,60 @@ export function useDeleteApiKey(accountId: string) {
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: operatorKeys.apiKey(accountId) }),
   })
+}
+
+// ── Sign-in apps ───────────────────────────────────────────────────────────
+
+export function useSignInApps(accountId: string) {
+  return useQuery({
+    queryKey: operatorKeys.signInApps(accountId),
+    queryFn: () => operatorApi.getSignInApps(accountId),
+    enabled: !!accountId,
+  })
+}
+
+function useSignInAppMutation<TVariables, TResult>(
+  accountId: string,
+  mutationFn: (variables: TVariables) => Promise<TResult>
+) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: operatorKeys.signInApps(accountId) }),
+  })
+}
+
+export function useCreateSignInApp(accountId: string) {
+  return useSignInAppMutation(accountId, (body: SignInAppInput) =>
+    operatorApi.createSignInApp(accountId, body)
+  )
+}
+
+export function useUpdateSignInApp(accountId: string) {
+  return useSignInAppMutation(
+    accountId,
+    ({ appId, body }: { appId: string; body: SignInAppInput }) =>
+      operatorApi.updateSignInApp(accountId, appId, body)
+  )
+}
+
+export function useRotateSignInAppSecret(accountId: string) {
+  return useSignInAppMutation(accountId, (appId: string) =>
+    operatorApi.rotateSignInAppSecret(accountId, appId)
+  )
+}
+
+export function useSetSignInAppEnabled(accountId: string) {
+  return useSignInAppMutation(
+    accountId,
+    ({ appId, enabled }: { appId: string; enabled: boolean }) =>
+      operatorApi.setSignInAppEnabled(accountId, appId, enabled)
+  )
+}
+
+export function useDeleteSignInApp(accountId: string) {
+  return useSignInAppMutation(accountId, (appId: string) =>
+    operatorApi.deleteSignInApp(accountId, appId)
+  )
 }
