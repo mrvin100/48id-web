@@ -36,7 +36,8 @@ export function useImportUsers() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (file: File) => provisioningApi.importUsers(file),
+    mutationFn: ({ file, sendEmail }: { file: File; sendEmail: boolean }) =>
+      provisioningApi.importUsers(file, sendEmail),
     onSuccess: () => {
       // Invalidate users list to refresh after import
       queryClient.invalidateQueries({ queryKey: usersKeys.all })

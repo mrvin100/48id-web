@@ -24,12 +24,15 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Download, Upload, AlertCircle } from 'lucide-react'
 
 export function ProvisioningModule() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewRows, setPreviewRows] = useState<CsvPreviewRow[]>([])
+  const [sendEmail, setSendEmail] = useState(true)
 
   const { importUsers, isImporting, importData, importError } =
     useProvisioning()
@@ -55,7 +58,7 @@ export function ProvisioningModule() {
     }
 
     try {
-      await importUsers(selectedFile)
+      await importUsers({ file: selectedFile, sendEmail })
       toast.success('Import completed')
     } catch (err: unknown) {
       // Show backend structured error if available, otherwise generic message
@@ -134,10 +137,23 @@ export function ProvisioningModule() {
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
-                You are about to import {successCount} users. This action will
-                create user accounts and send welcome emails.
+                {sendEmail
+                  ? `You are about to import ${successCount} users. Each one gets a welcome email with a temporary password.`
+                  : `You are about to import ${successCount} users. No email is sent: you download their temporary passwords right after the import.`}
               </AlertDescription>
             </Alert>
+
+            <div className="flex items-start gap-2">
+              <Checkbox
+                id="import-no-email"
+                checked={!sendEmail}
+                onCheckedChange={checked => setSendEmail(checked !== true)}
+              />
+              <Label htmlFor="import-no-email" className="leading-snug">
+                Don&apos;t send emails. I&apos;ll hand out the first-sign-in
+                passwords myself.
+              </Label>
+            </div>
 
             {isImporting && (
               <div className="space-y-2">

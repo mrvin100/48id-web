@@ -66,7 +66,8 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/users — an admin adds one person, as a student or an admin.
- * 48ID checks the same rules as a CSV row and sends the welcome email.
+ * 48ID checks the same rules as a CSV row and sends the welcome email, or
+ * returns the temporary password when the admin chose to hand it over.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -94,7 +95,11 @@ export async function POST(request: NextRequest) {
     })
     if (!response.ok) return backendError(response)
 
-    return NextResponse.json(await response.json(), { status: 201 })
+    // The answer can hold a temporary password: never cache it.
+    return NextResponse.json(await response.json(), {
+      status: 201,
+      headers: { 'Cache-Control': 'no-store' },
+    })
   } catch (error) {
     console.error('API create user route error:', error)
     return NextResponse.json(

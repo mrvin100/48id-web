@@ -85,6 +85,29 @@ describe('POST /api/users', () => {
     expect(await res.json()).toMatchObject({ code: 'MATRICULE_ALREADY_EXISTS' })
   })
 
+  it('passes the no-email choice and never lets the answer be cached', async () => {
+    const fetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ id: 'u1', ...person, temporaryPassword: 'tmp' }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } }
+        )
+    )
+    vi.stubGlobal('fetch', fetch)
+
+    const res = await POST(
+      request({ ...person, email: 'vincent@gmail.com', sendEmail: false })
+    )
+
+    expect(res.headers.get('Cache-Control')).toBe('no-store')
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      email: 'vincent@gmail.com',
+      sendEmail: false,
+    })
+    expect(await res.json()).toMatchObject({ temporaryPassword: 'tmp' })
+  })
+
   it('asks for a session', async () => {
     delete cookieValues[config.auth.jwtCookieName]
     expect((await POST(request(person))).status).toBe(401)
@@ -98,8 +121,8 @@ describe('createUserErrorMessage', () => {
 
   it('says in words what 48ID refused', async () => {
     expect(
-      await createUserErrorMessage(failed({ code: 'INVALID_EMAIL_DOMAIN' }))
-    ).toBe('The email must end with @k48.io.')
+      await createUserErrorMessage(failed({ code: 'INVALID_EMAIL_FORMAT' }))
+    ).toBe('The email address is not valid.')
     expect(
       await createUserErrorMessage(
         failed({ error: 'INVALID_MATRICULE_FORMAT: prefix does not match' })

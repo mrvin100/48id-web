@@ -75,11 +75,7 @@ export const userSchema = z.object({
       matriculePattern,
       'Matricule must be in format K48-B{n}-{seq} (e.g. K48-B1-1)'
     ),
-  email: z
-    .string()
-    .min(1, 'Email is required')
-    .email('Invalid email address')
-    .endsWith('@k48.io', 'Email must be a K48 email address'),
+  email: z.string().min(1, 'Email is required').email('Invalid email address'),
   name: z
     .string()
     .min(1, 'Name is required')
@@ -141,11 +137,7 @@ export const csvUserSchema = z.object({
     .string()
     .min(1, 'Matricule is required')
     .regex(matriculePattern, 'Invalid matricule format'),
-  email: z
-    .string()
-    .min(1, 'Email is required')
-    .email('Invalid email address')
-    .endsWith('@k48.io', 'Must be a K48 email address'),
+  email: z.string().min(1, 'Email is required').email('Invalid email address'),
   name: z
     .string()
     .min(1, 'Name is required')
@@ -307,9 +299,7 @@ export const isValidMatriculeFormat = (matricule: string): boolean => {
 }
 
 export const validateEmail = (email: string): boolean => {
-  return (
-    z.string().email().safeParse(email).success && email.endsWith('@k48.io')
-  )
+  return z.string().email().safeParse(email).success
 }
 
 export const validatePhone = (phone: string): boolean => {
