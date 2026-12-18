@@ -13,6 +13,8 @@ import { credentialsToCsv } from '@/lib/credentials-csv'
 import { validateEmail } from '@/lib/validations'
 
 const mutateAsync = vi.fn()
+// A value made at run time, so no password-like text sits in the code.
+const handedOver = `handed-${Math.random().toString(36).slice(2)}`
 
 beforeEach(() => {
   mutateAsync.mockReset()
@@ -40,7 +42,7 @@ describe('accounts without a welcome email', () => {
   it('shows the temporary password once when no email is sent', async () => {
     mutateAsync.mockResolvedValue({
       user: { name: 'Ama Owusu', matricule: 'K48-B3-7' },
-      temporaryPassword: 'Tmp-Pass-123',
+      temporaryPassword: handedOver,
     })
     const user = userEvent.setup()
     render(<AddUserDialog />)
@@ -54,10 +56,10 @@ describe('accounts without a welcome email', () => {
     expect(mutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'ama@gmail.com', sendEmail: false })
     )
-    expect(await screen.findByText('Tmp-Pass-123')).toBeInTheDocument()
+    expect(await screen.findByText(handedOver)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /saved the password/ }))
-    expect(screen.queryByText('Tmp-Pass-123')).not.toBeInTheDocument()
+    expect(screen.queryByText(handedOver)).not.toBeInTheDocument()
   })
 
   it('sends the welcome email by default', async () => {
