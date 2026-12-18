@@ -33,6 +33,8 @@ import {
 import { createFormConfig } from '@/lib/form-config'
 import { loginSchema } from '@/lib/validations'
 import { LogoMark } from '@/components/brand/logo-mark'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
 import { useAuthStore } from '@/stores/auth-store'
 import { LoginCredentials } from '@/types/auth.types'
 import { ROUTES } from '@/lib/routes'
@@ -43,6 +45,7 @@ export function LoginModule() {
   const router = useRouter()
   const { login, isLoading, error, clearError, setError } = useAuthStore()
   const [showPassword, setShowPassword] = useState(false)
+  const [rememberMe, setRememberMe] = useState(false)
 
   const form = useForm<LoginFormData>(
     createFormConfig(loginSchema, {
@@ -60,6 +63,7 @@ export function LoginModule() {
       const credentials: LoginCredentials = {
         matricule: data.matricule.toUpperCase(),
         password: data.password,
+        rememberMe,
       }
 
       const response = await login(credentials)
@@ -221,6 +225,19 @@ export function LoginModule() {
                 </Field>
               )}
             />
+
+            {/* Remember me: keeps the session on this device for 7 days */}
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="remember-me"
+                checked={rememberMe}
+                onCheckedChange={checked => setRememberMe(checked === true)}
+                disabled={isLoading || form.formState.isSubmitting}
+              />
+              <Label htmlFor="remember-me" className="text-sm font-normal">
+                Remember me on this device for 7 days
+              </Label>
+            </div>
 
             {/* Submit Button */}
             <SubmitButton

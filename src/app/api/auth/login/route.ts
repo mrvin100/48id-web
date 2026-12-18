@@ -3,6 +3,11 @@ import { cookies } from 'next/headers'
 import ky, { HTTPError, TimeoutError } from 'ky'
 import { LoginRequest, LoginResponse, User } from '@/types/auth.types'
 import { config } from '@/lib/env'
+import {
+  REMEMBER_COOKIE,
+  REMEMBERED_SESSION_SECONDS,
+  sessionCookieOptions,
+} from '@/lib/auth/session-cookies'
 import { ROUTES } from '@/lib/routes'
 import { loginSchema } from '@/lib/validations'
 export async function POST(request: NextRequest) {
@@ -34,6 +39,8 @@ export async function POST(request: NextRequest) {
       )
     }
     const credentials = parsed.data
+    const remember =
+      (body as { rememberMe?: unknown } | null)?.rememberMe === true
 
     // Call backend authentication API
     const backendResponse = await ky
@@ -128,27 +135,29 @@ export async function POST(request: NextRequest) {
     const cookieStore = await cookies()
 
     // Set JWT token cookie
-    cookieStore.set(config.auth.jwtCookieName, backendResponse.access_token, {
-      httpOnly: true,
-      secure: config.security.secureCookies,
-      sameSite: 'strict',
-      maxAge: 60 * 60 * 24, // 24 hours
-      path: '/',
-    })
+    // Without "Remember me" the cookies end with the browser session.
+    cookieStore.set(
+      config.auth.jwtCookieName,
+      backendResponse.access_token,
+      sessionCookieOptions(remember, 60 * 60 * 24)
+    )
 
     // Set refresh token cookie if provided
     if (backendResponse.refresh_token) {
       cookieStore.set(
         config.auth.refreshCookieName,
         backendResponse.refresh_token,
-        {
-          httpOnly: true,
-          secure: config.security.secureCookies,
-          sameSite: 'strict',
-          maxAge: 60 * 60 * 24 * 7, // 7 days
-          path: '/',
-        }
+        sessionCookieOptions(remember, REMEMBERED_SESSION_SECONDS)
       )
+    }
+    if (remember) {
+      cookieStore.set(
+        REMEMBER_COOKIE,
+        '1',
+        sessionCookieOptions(true, REMEMBERED_SESSION_SECONDS)
+      )
+    } else {
+      cookieStore.delete(REMEMBER_COOKIE)
     }
 
     return response

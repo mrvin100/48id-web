@@ -49,6 +49,8 @@ export interface User {
 export interface LoginCredentials {
   matricule: string
   password: string
+  /** Keep the session on this device after the browser closes. */
+  rememberMe?: boolean
 }
 
 // Authentication Response Interface
