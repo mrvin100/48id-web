@@ -74,7 +74,29 @@ export interface ChangeStatusData {
 }
 
 // API Functions
+/** One person added from the form, with the fields of a CSV row. */
+export interface CreateUserData {
+  matricule: string
+  email: string
+  name: string
+  phone?: string
+  batch: string
+  specialization: string
+  role: 'STUDENT' | 'ADMIN'
+}
+
 export const usersApi = {
+  /**
+   * Add one person without a CSV file. 48ID sends the welcome email with a
+   * temporary password.
+   */
+  createUser: async (data: CreateUserData): Promise<User> => {
+    const response = await apiClient
+      .post('users', { json: data })
+      .json<BackendUser>()
+    return transformBackendUser(response)
+  },
+
   /**
    * Get paginated list of users with optional filters
    */

@@ -17,6 +17,7 @@ import {
   type UpdateUserData,
   type ChangeRoleData,
   type ChangeStatusData,
+  type CreateUserData,
 } from '@/lib/api/users'
 import { usersKeys } from '@/lib/query-keys'
 
@@ -47,6 +48,20 @@ export function useUser(id: string) {
 /**
  * Hook to update user profile
  */
+/**
+ * Hook to add one person from the admin form
+ */
+export function useCreateUser() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (data: CreateUserData) => usersApi.createUser(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: usersKeys.lists() })
+    },
+  })
+}
+
 export function useUpdateUser() {
   const queryClient = useQueryClient()
 

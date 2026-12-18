@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/global'
 import { DataTable, type UserListFilters } from './data-table'
 import { columns } from './columns'
 import { UserDetailSheet } from './user-detail-sheet'
+import { AddUserDialog } from './add-user-dialog'
 import { useUserManagement } from '@/hooks/use-users'
 import { User } from '@/types/auth.types'
 
@@ -96,7 +97,9 @@ export function UsersModule() {
       <PageHeader
         title="Users"
         description={`Manage user accounts and permissions • ${totalUsers} total users`}
-      />
+      >
+        <AddUserDialog />
+      </PageHeader>
 
       <DataTable
         columns={columns({ onViewDetails: handleViewDetails })}
