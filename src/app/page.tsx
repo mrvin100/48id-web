@@ -19,9 +19,7 @@ import { config } from '@/lib/env'
 import { ROUTES } from '@/lib/routes'
 
 export const metadata: Metadata = {
-  title: '48ID | One identity for the K48 community',
-  description:
-    'Sign in to 48ID, the identity service of the K48 community: one account for students, staff and every K48 application.',
+  alternates: { canonical: '/' },
 }
 
 const API_REFERENCE_URL = `${config.backend.url}/api/v1/docs`
@@ -122,9 +120,10 @@ export default function Home() {
                 </span>
               </h1>
               <p className="text-muted-foreground mt-6 max-w-2xl text-base leading-relaxed sm:text-lg">
-                48ID is the identity service of the K48 community. Students,
-                staff and operators sign in here; 48hub, LP48 and every K48
-                application rely on it to know who is who.
+                48ID is the identity service of KFOKAM48, whose students come
+                from several African countries. Students, staff and operators
+                sign in here; 48hub, LP48 and every K48 application rely on it
+                to know who is who.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
                 <Link

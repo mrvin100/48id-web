@@ -1,7 +1,14 @@
+import type { Metadata } from 'next'
 import { ReactNode } from 'react'
 import { DashboardShell } from '@/components/layouts/dashboard-shell'
 import { getServerUserRole } from '@/lib/server-role'
 import { UserRole } from '@/types/auth.types'
+
+/** The dashboard is private: keep it out of search engines. */
+export const metadata: Metadata = {
+  title: 'Dashboard',
+  robots: { index: false, follow: false },
+}
 
 interface DashboardLayoutProps {
   readonly children: ReactNode

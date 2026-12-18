@@ -56,8 +56,19 @@ export const ENABLE_PROPERTY_TESTS =
 export const ENABLE_ANALYTICS = process.env.ENABLE_ANALYTICS === 'true'
 
 // Contact Information
-export const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@48id.com'
-export const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'support@48id.com'
+// Shown in the browser (the access-denied page), so it must be a
+// NEXT_PUBLIC_ variable: Next.js only inlines those in client code. It is read
+// at build time. The default is the K48 team address.
+export const CONTACT_EMAIL =
+  process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || 'mailtoteam48@gmail.com'
+export const ADMIN_EMAIL = CONTACT_EMAIL
+export const SUPPORT_EMAIL = CONTACT_EMAIL
+
+// Public address of the portal, without a trailing slash: used for link
+// previews, the sitemap and robots.txt. Read at build time.
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'http://localhost:3000'
+).replace(/\/$/, '')
 
 // Validation
 if (!BACKEND_URL) {
