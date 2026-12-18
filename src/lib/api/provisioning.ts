@@ -16,10 +16,21 @@ export interface CsvRowError {
   error: string
 }
 
+/** One account created by an import made without welcome emails. */
+export interface CsvImportCredential {
+  rowNumber: number
+  matricule: string
+  name: string
+  email: string
+  temporaryPassword: string
+}
+
 export interface CsvImportResponse {
   imported: number
   failed: number
   errors: CsvRowError[]
+  /** Present only when the import was made without welcome emails. */
+  credentials?: CsvImportCredential[]
 }
 
 export const provisioningApi = {
@@ -27,13 +38,19 @@ export const provisioningApi = {
     return apiClient.get('csv/template').blob()
   },
 
-  importUsers: async (file: File): Promise<CsvImportResponse> => {
+  importUsers: async (
+    file: File,
+    sendEmail = true
+  ): Promise<CsvImportResponse> => {
     const formData = new FormData()
     formData.append('file', file)
 
     try {
       return await apiClient
-        .post('admin/users/import', { body: formData })
+        .post('admin/users/import', {
+          body: formData,
+          searchParams: { sendEmail: String(sendEmail) },
+        })
         .json<CsvImportResponse>()
     } catch (err) {
       if (err instanceof HTTPError) {

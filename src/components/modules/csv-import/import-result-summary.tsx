@@ -21,7 +21,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { CheckCircle2, AlertCircle, XCircle } from 'lucide-react'
+import { CheckCircle2, AlertCircle, XCircle, KeyRound } from 'lucide-react'
+import { useState } from 'react'
+import { downloadCredentials } from '@/lib/credentials-csv'
 
 interface ImportResultSummaryProps {
   result: CsvImportResponse
@@ -32,7 +34,8 @@ export function ImportResultSummary({
   result,
   onSuccess,
 }: ImportResultSummaryProps) {
-  const { imported, failed, errors } = result
+  const { imported, failed, errors, credentials } = result
+  const [downloaded, setDownloaded] = useState(false)
 
   const isSuccess = failed === 0 && imported > 0
   const isPartialSuccess = imported > 0 && failed > 0
@@ -89,6 +92,31 @@ export function ImportResultSummary({
           </div>
         </div>
 
+        {credentials && credentials.length > 0 && (
+          <Alert className="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+            <KeyRound className="h-5 w-5" />
+            <AlertDescription className="ml-2 space-y-3">
+              <p>
+                No email was sent. Download the first-sign-in passwords now:
+                48ID shows them only once and does not keep them. Each person
+                changes theirs at the first sign-in.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  downloadCredentials(credentials)
+                  setDownloaded(true)
+                }}
+              >
+                {downloaded
+                  ? 'Download the passwords again'
+                  : `Download ${credentials.length} passwords (CSV)`}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
         {/* Error Table */}
         {errors.length > 0 && (
           <div className="space-y-2">
@@ -117,7 +145,11 @@ export function ImportResultSummary({
         )}
 
         {/* Action Button */}
-        <Button onClick={onSuccess} className="w-full">
+        <Button
+          onClick={onSuccess}
+          className="w-full"
+          disabled={!!credentials?.length && !downloaded}
+        >
           Import Another File
         </Button>
       </CardContent>

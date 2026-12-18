@@ -83,18 +83,29 @@ export interface CreateUserData {
   batch: string
   specialization: string
   role: 'STUDENT' | 'ADMIN'
+  /** False: no welcome email, 48ID returns the temporary password once. */
+  sendEmail?: boolean
+}
+
+export interface CreatedUser {
+  user: User
+  /** Present only when the welcome email was not sent. */
+  temporaryPassword?: string
 }
 
 export const usersApi = {
   /**
    * Add one person without a CSV file. 48ID sends the welcome email with a
-   * temporary password.
+   * temporary password, or returns that password when sendEmail is false.
    */
-  createUser: async (data: CreateUserData): Promise<User> => {
+  createUser: async (data: CreateUserData): Promise<CreatedUser> => {
     const response = await apiClient
       .post('users', { json: data })
-      .json<BackendUser>()
-    return transformBackendUser(response)
+      .json<BackendUser & { temporaryPassword?: string }>()
+    return {
+      user: transformBackendUser(response),
+      temporaryPassword: response.temporaryPassword,
+    }
   },
 
   /**

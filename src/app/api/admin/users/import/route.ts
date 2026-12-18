@@ -16,7 +16,12 @@ export async function POST(request: NextRequest) {
 
     // Forward the multipart/form-data directly to the backend
     const formData = await request.formData()
-    const backendUrl = `${config.backend.apiUrl}/admin/users/import`
+    // sendEmail=false: no welcome emails, 48ID returns the temporary passwords.
+    const sendEmail =
+      new URL(request.url).searchParams.get('sendEmail') === 'false'
+        ? 'false'
+        : 'true'
+    const backendUrl = `${config.backend.apiUrl}/admin/users/import?sendEmail=${sendEmail}`
 
     const response = await fetch(backendUrl, {
       method: 'POST',
@@ -47,7 +52,10 @@ export async function POST(request: NextRequest) {
     }
 
     const data = await response.json()
-    return NextResponse.json(data)
+    // The answer can hold temporary passwords: never cache it.
+    return NextResponse.json(data, {
+      headers: { 'Cache-Control': 'no-store' },
+    })
   } catch (error) {
     console.error('CSV import route error:', error)
     return NextResponse.json(
