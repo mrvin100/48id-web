@@ -26,6 +26,7 @@ export const ROUTES = {
   AUDIT: '/dashboard/audit',
   API_KEYS: '/dashboard/api-keys',
   API_KEY: '/dashboard/api-key',
+  SIGN_IN_APPS: '/dashboard/sign-in-apps',
   TRAFFIC: '/dashboard/traffic',
   SETTINGS: '/dashboard/settings',
 
@@ -76,6 +77,7 @@ export const ROUTES = {
       AUDIT_LOG: '/api/operator/audit-log',
       TRAFFIC: '/api/operator/traffic',
       API_KEYS: '/api/operator/api-keys',
+      SIGN_IN_APPS: '/api/operator/sign-in-apps',
       DASHBOARD: '/api/operator/dashboard',
       ACCOUNTS: '/api/operator/accounts',
       ACCOUNT: (id: string) => `/api/operator/accounts/${id}`,

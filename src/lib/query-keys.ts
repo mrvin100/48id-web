@@ -88,4 +88,6 @@ export const operatorKeys = {
     [...operatorKeys.all, 'traffic', accountId, { page, size }] as const,
   apiKey: (accountId: string) =>
     [...operatorKeys.all, 'api-key', accountId] as const,
+  signInApps: (accountId: string) =>
+    [...operatorKeys.all, 'sign-in-apps', accountId] as const,
 }

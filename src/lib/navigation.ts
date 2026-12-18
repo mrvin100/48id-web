@@ -11,6 +11,7 @@ import {
   Upload,
   FileText,
   Key,
+  LogIn,
   Activity,
   Building2,
   UserCircle2,
@@ -90,6 +91,12 @@ export const navigationConfig: NavigationItem[] = [
     icon: Key,
     roles: [UserRole.OPERATOR],
   },
+  {
+    title: 'Sign-in Apps',
+    href: ROUTES.SIGN_IN_APPS,
+    icon: LogIn,
+    roles: [UserRole.OPERATOR],
+  },
 
   // ── STUDENT ────────────────────────────────────────────────────────────
   {
@@ -137,7 +144,9 @@ export function getNavigationForStudent(
       .filter(item => item.roles.includes(UserRole.OPERATOR))
       .map(item => {
         const needsOwner =
-          item.href === ROUTES.API_KEY || item.href === ROUTES.USERS
+          item.href === ROUTES.API_KEY ||
+          item.href === ROUTES.USERS ||
+          item.href === ROUTES.SIGN_IN_APPS
         return {
           ...item,
           href: `${item.href}?accountId=${operatorId}${needsOwner ? `&isOwner=${isOwner ?? false}` : ''}`,
