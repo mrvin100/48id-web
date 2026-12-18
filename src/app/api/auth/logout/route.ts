@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import ky from 'ky'
 import { LogoutResponse } from '@/types/auth.types'
 import { config } from '@/lib/env'
+import { REMEMBER_COOKIE } from '@/lib/auth/session-cookies'
 
 export async function POST(_request: NextRequest) {
   try {
@@ -68,6 +69,7 @@ export async function POST(_request: NextRequest) {
     // Clear authentication cookies
     cookieStore.delete(config.auth.jwtCookieName)
     cookieStore.delete(config.auth.refreshCookieName)
+    cookieStore.delete(REMEMBER_COOKIE)
 
     // Also set expired cookies as fallback
     response.cookies.set(config.auth.jwtCookieName, '', {

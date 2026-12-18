@@ -3,6 +3,11 @@ import { cookies } from 'next/headers'
 import ky from 'ky'
 import { RefreshTokenResponse } from '@/types/auth.types'
 import { config } from '@/lib/env'
+import {
+  REMEMBER_COOKIE,
+  REMEMBERED_SESSION_SECONDS,
+  sessionCookieOptions,
+} from '@/lib/auth/session-cookies'
 
 // Shape returned by backend POST /api/v1/auth/refresh
 interface BackendRefreshResponse {
@@ -51,27 +56,25 @@ export async function POST(_request: NextRequest) {
         )
       }
 
+      // Keep the "Remember me" choice made at sign-in.
+      const remember = cookieStore.get(REMEMBER_COOKIE)?.value === '1'
+
       // Update access token cookie with the new JWT
-      cookieStore.set(config.auth.jwtCookieName, backendResponse.access_token, {
-        httpOnly: true,
-        secure: config.security.secureCookies,
-        sameSite: 'strict',
-        maxAge: backendResponse.expires_in ?? 60 * 60 * 24,
-        path: '/',
-      })
+      cookieStore.set(
+        config.auth.jwtCookieName,
+        backendResponse.access_token,
+        sessionCookieOptions(
+          remember,
+          backendResponse.expires_in ?? 60 * 60 * 24
+        )
+      )
 
       // Rotate refresh token cookie if the backend issued a new one
       if (backendResponse.refresh_token) {
         cookieStore.set(
           config.auth.refreshCookieName,
           backendResponse.refresh_token,
-          {
-            httpOnly: true,
-            secure: config.security.secureCookies,
-            sameSite: 'strict',
-            maxAge: 60 * 60 * 24 * 7, // 7 days
-            path: '/',
-          }
+          sessionCookieOptions(remember, REMEMBERED_SESSION_SECONDS)
         )
       }
 

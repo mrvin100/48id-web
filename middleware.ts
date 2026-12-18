@@ -15,6 +15,7 @@ import { config as envConfig } from '@/lib/env'
 import { ROUTES } from '@/lib/routes'
 import { hasAdminRole, hasOperatorRole, hasStudentRole } from '@/lib/role-utils'
 import { createRemoteSessionVerifier } from '@/lib/auth/session-token'
+import { REMEMBER_COOKIE } from '@/lib/auth/session-cookies'
 
 // 48ID signs access tokens with RS256; verify them with its public keys.
 const verifyToken = createRemoteSessionVerifier(
@@ -61,6 +62,10 @@ const ADMIN_ROUTES = [
 // Operator-only page routes (traffic and api-key are operator-specific)
 const OPERATOR_ROUTES = [ROUTES.TRAFFIC, ROUTES.API_KEY, '/api/operator']
 
+// Any signed-in person lists, creates and manages their own operator teams
+// (a student becomes an operator by creating one); 48ID checks ownership.
+const OWN_OPERATOR_ACCOUNT_ROUTES = [ROUTES.API.OPERATOR.ACCOUNTS]
+
 // Shared routes (AUDIT and USERS are accessible by both ADMIN and OPERATOR)
 const SHARED_ROUTES = [ROUTES.AUDIT]
 
@@ -75,7 +80,14 @@ function isAdminRoute(pathname: string): boolean {
   return ADMIN_ROUTES.some(route => pathname.startsWith(route))
 }
 
+function isOwnOperatorAccountRoute(pathname: string): boolean {
+  return OWN_OPERATOR_ACCOUNT_ROUTES.some(
+    route => pathname === route || pathname.startsWith(`${route}/`)
+  )
+}
+
 function isOperatorRoute(pathname: string): boolean {
+  if (isOwnOperatorAccountRoute(pathname)) return false
   return (
     OPERATOR_ROUTES.some(route => pathname.startsWith(route)) ||
     SHARED_ROUTES.some(route => pathname.startsWith(route))
@@ -182,7 +194,14 @@ export async function middleware(request: NextRequest) {
             {
               method: 'POST',
               headers: {
-                Cookie: `${envConfig.auth.refreshCookieName}=${refreshToken}`,
+                Cookie: [
+                  `${envConfig.auth.refreshCookieName}=${refreshToken}`,
+                  request.cookies.get(REMEMBER_COOKIE)?.value === '1'
+                    ? `${REMEMBER_COOKIE}=1`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join('; '),
               },
             }
           )

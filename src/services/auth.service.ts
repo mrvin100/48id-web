@@ -55,7 +55,8 @@ export class AuthService {
           json: {
             matricule: credentials.matricule.trim().toUpperCase(),
             password: credentials.password,
-            rememberMe: false, // Default to false for security
+            // Off unless the person ticks "Remember me".
+            rememberMe: credentials.rememberMe === true,
           },
         })
         .json<LoginResponse>()
