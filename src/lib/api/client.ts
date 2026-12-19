@@ -6,7 +6,7 @@
  * Silent token refresh with deduplication via shared refreshPromise.
  */
 
-import ky from 'ky'
+import ky, { type HTTPError } from 'ky'
 import { config } from '@/lib/env'
 
 // Shared refresh promise — prevents concurrent 401s from triggering multiple refreshes
@@ -47,6 +47,22 @@ export function isPublicAuthPath(pathname: string): boolean {
   )
 }
 
+/**
+ * Puts the message the BFF sent (for example that 48ID is restarting and when
+ * to try again) on the error, so pages show it instead of "Request failed
+ * with status code 502".
+ */
+export async function showBffMessage(error: HTTPError): Promise<HTTPError> {
+  const body = (await error.response
+    .clone()
+    .json()
+    .catch(() => null)) as { error?: unknown } | null
+  if (body && typeof body.error === 'string' && body.error.trim() !== '') {
+    error.message = body.error
+  }
+  return error
+}
+
 // Create the main API client
 export const apiClient = ky.create({
   prefixUrl: config.frontend.apiBase, // '/api'
@@ -57,6 +73,7 @@ export const apiClient = ky.create({
     statusCodes: [408, 413, 429, 500, 502, 503, 504],
   },
   hooks: {
+    beforeError: [showBffMessage],
     afterResponse: [
       async (request, _options, response) => {
         // Only handle 401 on the client side (browser context)
