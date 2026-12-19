@@ -25,9 +25,20 @@ describe('backendError', () => {
   })
 
   it('falls back to the status when the body is not JSON', async () => {
-    const res = await backendError(new Response('oops', { status: 502 }))
+    const res = await backendError(new Response('oops', { status: 500 }))
+    expect(res.status).toBe(500)
+    expect((await res.json()).error).toBe('Backend error: 500')
+  })
+
+  it('says 48ID is restarting when its host answers with a gateway error', async () => {
+    const res = await backendError(
+      new Response('<html>Bad Gateway</html>', { status: 502 })
+    )
     expect(res.status).toBe(502)
-    expect((await res.json()).error).toBe('Backend error: 502')
+    expect(await res.json()).toMatchObject({
+      code: 'BACKEND_UNAVAILABLE',
+      error: expect.stringContaining('try again in 3 to 5 minutes'),
+    })
   })
 
   it('can map the status, e.g. a backend 401 to 400', async () => {

@@ -106,13 +106,31 @@ describe('POST /api/auth/login', () => {
     const res = await POST(request({ matricule: 'K48-B1-1', password: 'x' }))
     expect(res.status).toBe(429)
     expect(res.headers.get('Retry-After')).toBe('30')
-    expect((await res.json()).message).toMatch(/too many login attempts/i)
+    expect((await res.json()).message).toBe(
+      'Too many sign-in attempts for this matricule. Try again in 30 seconds.'
+    )
+  })
+
+  it('says how many tries remain after a wrong password', async () => {
+    refuse(401, {
+      status: 401,
+      code: 'INVALID_CREDENTIALS',
+      detail: 'Matricule or password is incorrect.',
+      remainingAttempts: 2,
+    })
+    const res = await POST(request({ matricule: 'K48-B1-1', password: 'x' }))
+    expect(res.status).toBe(401)
+    expect((await res.json()).message).toBe(
+      'Matricule or password is incorrect. You have 2 tries left before a 15-minute lock.'
+    )
   })
 
   it('reports a 48ID server failure as 502, not as a portal error', async () => {
     refuse(500, { status: 500, detail: 'boom' })
     const res = await POST(request({ matricule: 'K48-B1-1', password: 'x' }))
     expect(res.status).toBe(502)
-    expect((await res.json()).message).not.toContain('boom')
+    const body = await res.json()
+    expect(body.message).not.toContain('boom')
+    expect(body.message).toContain('try again in 3 to 5 minutes')
   })
 })

@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import ky, { HTTPError, TimeoutError } from 'ky'
+import {
+  BACKEND_UNAVAILABLE_MESSAGE,
+  signInRetryMessage,
+} from '@/lib/bff/retry-messages'
 import { LoginRequest, LoginResponse, User } from '@/types/auth.types'
 import { config } from '@/lib/env'
 import {
@@ -175,8 +179,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          message:
-            'Authentication service is temporarily unavailable. Please try again.',
+          message: BACKEND_UNAVAILABLE_MESSAGE,
         } as LoginResponse,
         { status: 503 }
       )
@@ -192,8 +195,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             success: false,
-            message:
-              'Authentication service is temporarily unavailable. Please try again.',
+            message: BACKEND_UNAVAILABLE_MESSAGE,
           } as LoginResponse,
           { status: 503 }
         )
@@ -226,7 +228,14 @@ async function backendErrorResponse(error: HTTPError) {
   const body = (await error.response
     .clone()
     .json()
-    .catch(() => ({}))) as { detail?: unknown; message?: unknown }
+    .catch(() => ({}))) as {
+    detail?: unknown
+    message?: unknown
+    code?: unknown
+    remainingAttempts?: unknown
+    remainingSeconds?: unknown
+    retryAfterSeconds?: unknown
+  }
   const detail =
     typeof body.detail === 'string'
       ? body.detail
@@ -239,8 +248,7 @@ async function backendErrorResponse(error: HTTPError) {
     return NextResponse.json(
       {
         success: false,
-        message:
-          'Authentication service is temporarily unavailable. Please try again.',
+        message: BACKEND_UNAVAILABLE_MESSAGE,
       } as LoginResponse,
       { status: 502 }
     )
@@ -251,6 +259,7 @@ async function backendErrorResponse(error: HTTPError) {
     {
       success: false,
       message:
+        signInRetryMessage(status, body, retryAfter) ??
         detail ??
         BACKEND_ERROR_FALLBACKS[status] ??
         'Sign-in failed. Please try again.',
